@@ -71,12 +71,15 @@ func NewDemo(log *slog.Logger) (*Live, error) {
 		{"JP", 35.7, 139.7}, {"BR", -23.5, -46.6}, {"AU", -33.9, 151.2}, {"PL", 52.2, 21}, {"FI", 60.2, 24.9},
 		{"KR", 37.6, 127}, {"TR", 41, 29}, {"IE", 53.3, -6.3}, {"ZA", -33.9, 18.4}, {"NO", 59.9, 10.8}} {
 		a := fmt.Sprintf("198.51.100.%d", i+1)
+		if i == 5 { // as long as an address can be, to see that it fits
+			a = "2001:db8:1234:5678:9abc:def0:1234:5678"
+		}
 		d.far = append(d.far, a)
 		d.places[netip.MustParseAddr(a)] = traffic.Place{Country: p.country, Lat: p.lat, Lon: p.lon}
 	}
 	l.logs, l.who.place = d, func(a netip.Addr) traffic.Place { return d.places[a] }
 	owners := []string{"Example Telecom", "Sample Cloud", "Placeholder Hosting", "Demo Broadband"}
-	l.who.owner = func(a netip.Addr) string { b := a.As4(); return owners[int(b[3])%len(owners)] }
+	l.who.owner = func(a netip.Addr) string { b := a.As16(); return owners[int(b[15])%len(owners)] }
 	for _, s := range demoServices[1:] {
 		l.up[s.name] = true
 	}

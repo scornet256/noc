@@ -75,7 +75,8 @@ td:first-child { padding: 0; }
 .commit-head { flex-wrap: nowrap; align-items: baseline; gap: 10px; white-space: nowrap; }
 .subject { min-width: 0; font-size: 15px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
 .commit .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.who td { height: 34px; }
+/* a long address may not push the numbers out of the tile */
+.who td { height: 34px; } .who td:first-child { width: 48%; max-width: 0; }
 .who .name { gap: 8px; } .who .name > :last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .who .name { line-height: 1.25; }
 .under { display: none; padding-left: 28px; font-size: 13px; line-height: 1.2; color: var(--subtext0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -84,7 +85,7 @@ td:first-child { padding: 0; }
 .tip[hidden], .tab[hidden] { display: none; }
 @media (min-width: 2200px) { .wall { grid-template-columns: 480px minmax(0, 1fr) 520px; } }
 @media (max-height: 1000px) { .bars { height: 52px; } .big { font-size: 58px; } .log { height: 178px; } td { height: 32px; } }
-@media (min-width: 1241px) and (max-width: 1700px) {
+@media (min-width: 1241px) and (max-width: 1800px) {
   .who td:nth-child(2), .who th:nth-child(2) { display: none; }
   .lands { grid-template-columns: repeat(4, minmax(0, 1fr)); } .lands div:nth-child(n+5) { display: none; }
   .inset { padding: 8px 9px; } .inset b { font-size: 17px; }
@@ -117,5 +118,5 @@ td:first-child { padding: 0; }
 .empty { color: var(--subtext0); }
 .p { min-width: 0; }
 .titlebar .ref { align-self: center; margin-left: 8px; }
-.by { width: 34%; max-width: 0; line-height: 1.2; }
+.by { width: 22%; max-width: 0; line-height: 1.2; }
 .by small { display: block; margin-bottom: 3px; font-size: 13px; color: var(--subtext0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

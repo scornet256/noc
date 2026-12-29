@@ -22,7 +22,7 @@ function fit() {
     rows.forEach((r, i) => { r.style.visibility = i < shown ? "" : "hidden"; r.classList.toggle("is-last", i === shown - 1); });
   });
 }
-const visitor = (name, cc) => `<span class="name">${flag(cc) ? `<span>${flag(cc)}</span>` : ""}${/^[\da-f:.]+$/.test(name) ? `<code>${esc(name)}</code>` : `<span>${esc(name)}</span>`}</span>`;
+const visitor = (name, cc) => `<span class="name">${flag(cc) ? `<span>${flag(cc)}</span>` : ""}${/^[\da-f:.]+$/.test(name) ? `<code data-tip="${esc(name)}">${esc(name)}</code>` : `<span>${esc(name)}</span>`}</span>`;
 const what = (h) => h.s ? `${why(h.c)}: ${esc(h.s)}` : h.c === 404 ? "Unknown address" : `${why(h.c)}: unknown address`;
 const state = (up) => up === undefined ? ["is-none", "not checked"] : up ? ["", "works"] : ["is-bad", "down"];
 const none = (n, text) => `<tr><td colspan="${n}" class="empty">${text}</td></tr>`;
@@ -82,6 +82,7 @@ document.addEventListener("pointermove", (e) => {
   tip.hidden = !s;
   if (s) { tip.textContent = s; tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = e.clientY + 14 + "px"; }
 });
+addEventListener("resize", lines);
 setInterval(() => { $("#clock").textContent = time(Date.now() / 1000); }, 500);
 
 // The browser connects again by itself when the stream breaks.
