@@ -43,14 +43,14 @@
 </header>
 <main class="wall">
   <div class="col">
-    <section class="block"><div class="prompt" aria-hidden="true"><span class="p-user">guest</span>@<span class="p-host">noc</span>:<span class="p-path">~</span> $ <span class="p-cmd">pv<span class="flag"> -lr</span> access.log</span></div>
+    <section class="block">
       <div class="head"><h2>Requests</h2><small>last 24 hours</small></div>
       <div class="big"><span id="rate">0</span><small>in the last minute</small></div>
       <div class="sub" id="out"></div>
       <div class="bars" id="bars"></div><div class="axis"><span>24 hours ago</span><span>now</span></div>
       <div class="insets" style="margin-top:14px"><div class="inset">requests<b id="total"></b></div><div class="inset">sent<b id="sent"></b></div><div class="inset">visitors<b id="uniq"></b></div></div>
     </section>
-    <section class="block grow"><div class="prompt" aria-hidden="true" data-only="internet"><span class="p-user">guest</span>@<span class="p-host">noc</span>:<span class="p-path">~</span> $ <span class="p-cmd">docker logs<span class="flag"> -f</span> blackbox</span></div><div class="prompt" aria-hidden="true" data-only="lan"><span class="p-user">guest</span>@<span class="p-host">noc</span>:<span class="p-path">~</span> $ <span class="p-cmd">docker logs<span class="flag"> -f</span> traefik</span></div>
+    <section class="block grow">
       <div class="head"><h2>Services</h2><small>last 24 hours</small></div>
       <div class="clip"><table><thead><tr><th>service</th><th></th><th>requests</th><th>usual time</th></tr></thead><tbody id="services"></tbody></table></div>
       <div class="legend" style="padding-top:10px" data-only="internet"><span><span class="dot"></span>works</span><span><span class="dot is-bad"></span>down</span><span><span class="dot is-none"></span>not checked</span></div>
@@ -58,23 +58,23 @@
   </div>
   <div class="col">
     <section class="block map grow"><canvas id="map" role="img" aria-label="Lines from everyone who sends requests to the services"></canvas>
-      <div class="map-head"><div><div class="prompt" aria-hidden="true"><span class="p-user">guest</span>@<span class="p-host">noc</span>:<span class="p-path">~</span> $ <span class="p-cmd">ss<span class="flag"> -tn</span> state established</span></div><div class="head" style="margin-bottom:0"><h2>Traffic</h2></div></div>
+      <div class="map-head"><div><div class="head" style="margin-bottom:0"><h2>Traffic</h2></div></div>
       <div class="choice" role="radiogroup" aria-label="Map" data-only="internet"><label><input type="radio" name="zoom" value="world" checked><span>world</span></label><label><input type="radio" name="zoom" value="europe"><span>europe</span></label></div></div>
       <div class="map-foot"><div class="legend"><span><i class="ring" style="--c:var(--secondary)"></i>request comes in</span><span><i style="--c:var(--green)"></i>answer goes out, larger is more data</span><span><i style="--c:var(--peach)"></i>refused or not found</span><span class="credit" data-only="internet"><a href="https://db-ip.com">IP Geolocation by DB-IP</a></span></div>
       <div class="lands" id="lands" data-only="internet"></div></div>
     </section>
-    <section class="block log"><div class="prompt" aria-hidden="true"><span class="p-user">guest</span>@<span class="p-host">noc</span>:<span class="p-path">~</span> $ <span class="p-cmd">tail<span class="flag"> -f</span> access.log</span></div>
+    <section class="block log">
       <div class="head"><h2>Latest requests</h2><small>without monitoring</small></div>
       <div class="clip"><div class="lines" id="log"></div></div>
     </section>
   </div>
   <div class="col">
-    <section class="block grow"><div class="prompt" aria-hidden="true"><span class="p-user">guest</span>@<span class="p-host">noc</span>:<span class="p-path">~</span> $ <span class="p-cmd">grep '" [45]' access.log</span></div>
+    <section class="block grow">
       <div class="head"><h2>Refused</h2><small>last 24 hours</small></div>
       <div class="insets"><div class="inset">rate limited<b id="tooFast"></b></div><div class="inset">not allowed<b id="noAccess"></b></div><div class="inset">not found<b id="notFound"></b></div></div>
       <div class="clip"><ol class="gitlog" id="refused"></ol></div>
     </section>
-    <section class="block grow"><div class="prompt" aria-hidden="true"><span class="p-user">guest</span>@<span class="p-host">noc</span>:<span class="p-path">~</span> $ <span class="p-cmd">awk '{print $1}' access.log | sort | uniq<span class="flag"> -c</span></span></div>
+    <section class="block grow">
       <div class="head"><h2>Busiest visitors</h2><small>last 24 hours</small></div>
       <div class="clip"><table class="who"><thead><tr><th>visitor</th><th></th><th>requests</th><th>sent</th></tr></thead><tbody id="who"></tbody></table></div>
     </section>
