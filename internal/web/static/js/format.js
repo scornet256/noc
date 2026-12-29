@@ -8,5 +8,5 @@ export const time = (s) => new Date(s * 1000).toLocaleTimeString("en-GB");
 export const flag = (cc) => /^[A-Z]{2}$/.test(cc || "") ? String.fromCodePoint(...[...cc].map((c) => 127397 + c.charCodeAt())) : "";
 const names = new Intl.DisplayNames("en", { type: "region" });
 export const land = (cc) => cc === "HK" ? "Hong Kong" : /^[A-Z]{2}$/.test(cc || "") ? names.of(cc) : "somewhere";
-export const why = (code) => ({ 0: "Broken off", 400: "Not understood", 401: "Not logged in", 403: "Not allowed", 404: "Not found", 405: "Not possible", 429: "Too fast", 499: "Broken off" })[code] || (code >= 500 ? "The service failed" : "Refused");
+export const why = (code) => ({ 0: "Broken off", 400: "Not understood", 401: "Not logged in", 403: "Not allowed", 404: "Not found", 405: "Not possible", 429: "Rate limited", 499: "Broken off" })[code] || (code >= 500 ? "The service failed" : "Refused");
 export const bad = (code) => !code || code >= 400;

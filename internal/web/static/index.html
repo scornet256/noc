@@ -71,7 +71,7 @@
   <div class="col">
     <section class="block grow"><div class="prompt" aria-hidden="true"><span class="p-user">guest</span>@<span class="p-host">noc</span>:<span class="p-path">~</span> $ <span class="p-cmd">grep '" [45]' access.log</span></div>
       <div class="head"><h2>Refused</h2><small>last 24 hours</small></div>
-      <div class="insets"><div class="inset">too fast<b id="tooFast"></b></div><div class="inset">not allowed<b id="noAccess"></b></div><div class="inset">not found<b id="notFound"></b></div></div>
+      <div class="insets"><div class="inset">rate limited<b id="tooFast"></b></div><div class="inset">not allowed<b id="noAccess"></b></div><div class="inset">not found<b id="notFound"></b></div></div>
       <div class="clip"><ol class="gitlog" id="refused"></ol></div>
     </section>
     <section class="block grow"><div class="prompt" aria-hidden="true"><span class="p-user">guest</span>@<span class="p-host">noc</span>:<span class="p-path">~</span> $ <span class="p-cmd">awk '{print $1}' access.log | sort | uniq<span class="flag"> -c</span></span></div>
