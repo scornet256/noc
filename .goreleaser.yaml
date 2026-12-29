@@ -4,6 +4,13 @@ version: 2
 # release information
 release:
   name_template: "noc - {{ .Version }}"
+  extra_files:
+    - glob: "out/*_sbom.*.json"
+
+# the sboms are in there too
+checksum:
+  extra_files:
+    - glob: "out/*_sbom.*.json"
 
 # before
 before:

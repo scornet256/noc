@@ -54,11 +54,59 @@ steps:
           - "manual"
           - "tag"
 
+  - name: "markdownlint"
+    # renovate: datasource=docker depName=docker.io/davidanson/markdownlint-cli2
+    image: "cr.simoncor.net/dockerhub/davidanson/markdownlint-cli2:v0.25.0"
+    depends_on:
+      - "gitleaks"
+    commands:
+      - "markdownlint-cli2 --config .markdownlint-cli2.jsonc"
+    when:
+      - event:
+          - "push"
+          - "pull_request"
+          - "manual"
+          - "tag"
+
+  # what is in the program, made with the go version that builds the release
+  - name: "sbom"
+    image: "cr.simoncor.net/dockerhub/goreleaser/goreleaser:v2.20.7"
+    entrypoint: ["/bin/sh", "-c", "echo $CI_SCRIPT | base64 -d | /bin/sh -e"]
+    depends_on:
+      - "gitleaks"
+    commands:
+      - "tools/sbom \"$${CI_COMMIT_TAG}\""
+    when:
+      - event:
+          - "push"
+          - "pull_request"
+          - "manual"
+          - "tag"
+
+  # no release with a known vulnerability, of any severity
+  - name: "scanning"
+    # renovate: datasource=docker depName=docker.io/anchore/grype
+    image: "cr.simoncor.net/dockerhub/anchore/grype:v0.124.0-debug"
+    # the debug image has busybox at /busybox, no /bin/sh
+    entrypoint: ["/busybox/sh", "-c", "echo $CI_SCRIPT | base64 -d | /busybox/sh -e"]
+    depends_on:
+      - "sbom"
+    commands:
+      - "/grype sbom:$$(ls out/*_sbom.cyclonedx.json) --fail-on negligible"
+    when:
+      - event:
+          - "push"
+          - "pull_request"
+          - "manual"
+          - "tag"
+
   - name: "releasing"
     image: "cr.simoncor.net/dockerhub/goreleaser/goreleaser:v2.20.7"
     depends_on:
       - "testing"
       - "testing-js"
+      - "markdownlint"
+      - "scanning"
     environment:
       GITEA_TOKEN:
         from_secret: "goreleaser_forgejo_token"
