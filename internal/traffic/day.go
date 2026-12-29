@@ -48,7 +48,8 @@ type Place struct {
 
 // Client is who sent a request, as the wallboard shows it.
 type Client struct {
-	Name string
+	Name  string
+	Owner string // of the address, when it has no name of its own
 	Place
 }
 
@@ -57,8 +58,13 @@ type Day struct {
 	mu     sync.Mutex
 	hours  map[int64]*hour
 	recent []moment
-	who    map[string]string // the country of a client
+	who    map[string]about
 	now    func() time.Time
+}
+
+// about is what does not change about a client.
+type about struct {
+	country, owner string
 }
 
 type moment struct {
@@ -68,7 +74,7 @@ type moment struct {
 
 // NewDay is a day without requests.
 func NewDay() *Day {
-	return &Day{hours: map[int64]*hour{}, who: map[string]string{}, now: time.Now}
+	return &Day{hours: map[int64]*hour{}, who: map[string]about{}, now: time.Now}
 }
 
 func add(m map[string]*count, key string, bytes int64) {
@@ -139,11 +145,13 @@ func (d *Day) Add(r Request, c Client) {
 		s.took[step(r.Took)]++
 	}
 	add(h.clients, c.Name, r.Bytes)
-	if c.Country != "" {
+	if c.Country != "" || c.Owner != "" {
 		if len(d.who) > 2*mostKeys {
 			clear(d.who)
 		}
-		d.who[c.Name] = c.Country
+		d.who[c.Name] = about{c.Country, c.Owner}
+	}
+	if c.Country != "" {
 		add(h.countries, c.Country, r.Bytes)
 		if len(h.places) < mostKeys {
 			h.places[c.Place]++
@@ -168,6 +176,7 @@ func (d *Day) Add(r Request, c Client) {
 type Row struct {
 	Name    string  `json:"name"`
 	Country string  `json:"cc,omitempty"`
+	Owner   string  `json:"by,omitempty"`
 	N       int64   `json:"n"`
 	Bytes   int64   `json:"bytes"`
 	Median  int64   `json:"ms,omitempty"`
@@ -202,14 +211,15 @@ type Summary struct {
 	Spots     []Spot  `json:"spots"`
 }
 
-func top(m map[string]*count, most int, country func(string) string) []Row {
+func top(m map[string]*count, most int, more func(string) about) []Row {
 	rows := make([]Row, 0, len(m))
 	for k, c := range m {
 		rows = append(rows, Row{Name: k, N: c.n, Bytes: c.bytes})
 	}
 	rows = sorted(rows, most)
 	for i := range rows {
-		rows[i].Country = country(rows[i].Name)
+		a := more(rows[i].Name)
+		rows[i].Country, rows[i].Owner = a.country, a.owner
 	}
 	return rows
 }
@@ -290,8 +300,8 @@ func (d *Day) Summary() Summary {
 		s.Services = append(s.Services, Row{Name: k, N: v.n, Bytes: v.bytes, Median: v.median(), Hours: perHour[k]})
 	}
 	s.Services = sorted(s.Services, 40)
-	s.Clients = top(clients, 20, func(k string) string { return d.who[k] })
-	s.Countries = top(countries, 6, func(k string) string { return k })
+	s.Clients = top(clients, 20, func(k string) about { return d.who[k] })
+	s.Countries = top(countries, 6, func(k string) about { return about{country: k} })
 	s.Spots = make([]Spot, 0, len(spots))
 	for p, n := range spots {
 		s.Spots = append(s.Spots, Spot{p.Country, p.Lat, p.Lon, n})

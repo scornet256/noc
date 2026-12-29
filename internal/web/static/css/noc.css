@@ -72,7 +72,7 @@ td:first-child { padding: 0; }
 .who td { height: 34px; }
 .who .meter { width: 100%; min-width: 40px; margin: 0; }
 .tip { position: fixed; z-index: 20; padding: 6px 10px; font-size: 13px; color: var(--text); background: var(--base); border: 1px solid var(--surface1); border-radius: 6px; box-shadow: 0 8px 20px -6px rgb(0 0 0 / 0.6); pointer-events: none; white-space: nowrap; }
-.tip[hidden] { display: none; }
+.tip[hidden], .tab[hidden] { display: none; }
 @media (min-width: 2200px) { .wall { grid-template-columns: 480px minmax(0, 1fr) 520px; } }
 @media (max-height: 1000px) { .bars { height: 52px; } .big { font-size: 58px; } .log { height: 178px; } td { height: 32px; } }
 @media (min-width: 1241px) and (max-width: 1700px) {
@@ -100,3 +100,5 @@ td:first-child { padding: 0; }
 .empty { color: var(--subtext0); }
 .p { min-width: 0; }
 .titlebar .ref { align-self: center; margin-left: 8px; }
+.by { width: 34%; max-width: 0; line-height: 1.2; }
+.by small { display: block; margin-bottom: 3px; font-size: 13px; color: var(--subtext0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

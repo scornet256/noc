@@ -56,7 +56,7 @@ func NewDemo(log *slog.Logger) (*Live, error) {
 	for _, s := range demoServers {
 		names = append(names, s.addr+"="+s.name)
 	}
-	l, err := New(Config{App: "demo", Edge: "vps", Router: demoRouter, Outside: "home and NetBird",
+	l, err := New(Config{App: "demo", Edge: "vps", Router: demoRouter, Outside: "trusted",
 		Names: strings.Join(names, ",")}, log)
 	if err != nil {
 		return nil, err
@@ -75,6 +75,8 @@ func NewDemo(log *slog.Logger) (*Live, error) {
 		d.places[netip.MustParseAddr(a)] = traffic.Place{Country: p.country, Lat: p.lat, Lon: p.lon}
 	}
 	l.logs, l.who.place = d, func(a netip.Addr) traffic.Place { return d.places[a] }
+	owners := []string{"Example Telecom", "Sample Cloud", "Placeholder Hosting", "Demo Broadband"}
+	l.who.owner = func(a netip.Addr) string { b := a.As4(); return owners[int(b[3])%len(owners)] }
 	for _, s := range demoServices[1:] {
 		l.up[s.name] = true
 	}

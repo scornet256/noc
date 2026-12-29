@@ -6,6 +6,9 @@ that flies in, and its answer flies out again.
 - **internet**: a map with the visitors of the machine that faces the internet.
 - **lan**: who asks which service inside the network.
 
+This scratches my own itch. It is made for my network and my taste, and I have no plans to make it easy to host or to
+rebrand for others. The code is open to read and to borrow from, but do not expect support, or settings for another setup.
+
 It is for looking at, not for bookkeeping. It keeps the last 24 hours in memory, reads them from Loki again after a
 restart, and goes on from now when it missed something.
 
@@ -29,22 +32,25 @@ There is no login, so keep it inside your network: it shows addresses and paths.
 | -------------- | ----------------------- | ------------------------------------------------------------------------- |
 | `NOC_LISTEN`   | `:8080`                 | Address to listen on                                                      |
 | `NOC_NAME`     | `noc`                   | Title of the page                                                         |
+| `NOC_DETAILS`  |                         | Address behind the button "details", such as that of Zabbix or Grafana    |
 | `NOC_LOKI`     | `http://localhost:3100` | Address of Loki                                                           |
 | `NOC_APP`      | `traefik-access`        | The `app` label of the access logs                                        |
 | `NOC_EDGE`     | `vps`                   | The `instance` label, up to the first dot, of the machine on the internet |
 | `NOC_HUB`      | `52.4,4.9`              | Where that machine is on the map                                          |
 | `NOC_HUB_NAME` | `vps in Amsterdam`      | What the map calls it                                                     |
 | `NOC_ROUTER`   |                         | Address that hides everyone outside the server network                    |
-| `NOC_OUTSIDE`  | `home and NetBird`      | What to call those, when they did not come through the edge               |
+| `NOC_OUTSIDE`  | `trusted`               | What to call those, when they did not come through the edge               |
 | `NOC_IGNORE`   |                         | Addresses or networks of monitoring, with commas                          |
 | `NOC_HIDE`     |                         | Services to leave out, with commas                                        |
 | `NOC_NAMES`    |                         | Names, such as `192.0.2.1=home,2001:db8::/32=crawler`                     |
 | `NOC_GEO`      |                         | Database for the map, see below                                           |
+| `NOC_OWNERS`   |                         | Database for the owners of addresses, see below                           |
 | `NOC_METRICS`  |                         | VictoriaMetrics or Prometheus with `probe_success{location="external"}`   |
 | `NOC_DNS`      | that of the system      | DNS server for the names of machines, such as `192.0.2.53:53`             |
 
-The map needs [DB-IP City Lite](https://db-ip.com/db/download/ip-to-city-lite) as an `.mmdb` file. Addresses are looked
-up on the machine itself, and never sent anywhere.
+The map needs [DB-IP City Lite](https://db-ip.com/db/download/ip-to-city-lite) as an `.mmdb` file, and
+the owners [DB-IP ASN Lite](https://db-ip.com/db/download/ip-to-asn-lite). Both come out every month. Addresses are
+looked up on the machine itself, and never sent anywhere.
 
 ## Good to know
 

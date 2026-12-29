@@ -89,11 +89,12 @@ func follow() (*live.Live, error) {
 		App:     env("NOC_APP", "traefik-access"),
 		Edge:    env("NOC_EDGE", "vps"),
 		Router:  env("NOC_ROUTER", ""),
-		Outside: env("NOC_OUTSIDE", "home and NetBird"),
+		Outside: env("NOC_OUTSIDE", "trusted"),
 		Ignore:  env("NOC_IGNORE", ""),
 		Hide:    env("NOC_HIDE", ""),
 		Names:   env("NOC_NAMES", ""),
 		Geo:     env("NOC_GEO", ""),
+		Owners:  env("NOC_OWNERS", ""),
 		DNS:     env("NOC_DNS", ""),
 	}, slog.Default())
 }
@@ -102,6 +103,10 @@ func serve(ctx context.Context, demo bool) error {
 	lat, lon, err := hub(env("NOC_HUB", "52.4,4.9"))
 	if err != nil {
 		return err
+	}
+	details := env("NOC_DETAILS", "")
+	if details != "" && !strings.HasPrefix(details, "https://") && !strings.HasPrefix(details, "http://") {
+		return errors.New("NOC_DETAILS is an address that starts with https:// or http://")
 	}
 	var l *live.Live
 	if demo {
@@ -113,7 +118,7 @@ func serve(ctx context.Context, demo bool) error {
 		return err
 	}
 	handler, err := web.New(l, web.Page{Name: env("NOC_NAME", "noc"), Hub: env("NOC_HUB_NAME", "vps in Amsterdam"),
-		Lat: lat, Lon: lon, Demo: demo, Version: version})
+		Lat: lat, Lon: lon, Demo: demo, Details: details, Version: version})
 	if err != nil {
 		return err
 	}

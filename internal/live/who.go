@@ -66,6 +66,8 @@ type who struct {
 	names  []named
 	geo    *maxminddb.Reader
 	place  func(netip.Addr) traffic.Place
+	owners *maxminddb.Reader // may be nil
+	owner  func(netip.Addr) string
 	lookup func(context.Context, string) ([]string, error)
 
 	mu    sync.Mutex
@@ -84,6 +86,19 @@ func (w *who) given(a netip.Addr) string {
 		}
 	}
 	return ""
+}
+
+func nobody(netip.Addr) string { return "" }
+
+// findOwner is the company that an address belongs to, such as a provider or a hoster.
+func (w *who) findOwner(a netip.Addr) string {
+	var r struct {
+		Name string `maxminddb:"autonomous_system_organization"`
+	}
+	if err := w.owners.Lookup(a).Decode(&r); err != nil {
+		return ""
+	}
+	return r.Name
 }
 
 func nowhere(netip.Addr) traffic.Place { return traffic.Place{} }

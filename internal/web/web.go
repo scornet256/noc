@@ -22,6 +22,7 @@ type Page struct {
 	Lat     float64 `json:"lat"`
 	Lon     float64 `json:"lon"`
 	Demo    bool    `json:"demo"`
+	Details string  `json:"details,omitempty"`
 	Version string  `json:"version"`
 }
 

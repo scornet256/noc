@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"strconv"
 	"strings"
 	"testing"
@@ -159,7 +160,24 @@ func TestDemo(t *testing.T) {
 	if internet.Total < 10000 || lan.Total < 10000 || len(internet.Spots) < 15 || len(internet.Services) != len(demoServices) {
 		t.Errorf("internet %d, lan %d, %d places, %d services", internet.Total, lan.Total, len(internet.Spots), len(internet.Services))
 	}
-	if got := names(lan.Clients); !strings.Contains(got, "internet") || !strings.Contains(got, "home and NetBird") {
+	if got := names(lan.Clients); !strings.Contains(got, "internet") || !strings.Contains(got, "trusted") {
 		t.Errorf("lan: %s", got)
+	}
+}
+
+// Someone with a name of their own needs no owner.
+func TestOwner(t *testing.T) {
+	l := testLive(t, "")
+	l.who.owner = func(netip.Addr) string { return "Example Telecom" }
+	for _, addr := range []string{"198.51.100.7", "2001:db8::1"} {
+		r, ok := traffic.Parse("vps", entry(time.Now(), addr, "/"))
+		if !ok {
+			t.Fatal("not read")
+		}
+		l.show(t.Context(), r, "", true)
+	}
+	got := l.days[Internet].Summary().Clients
+	if len(got) != 2 || got[0].Name != "198.51.100.7" || got[0].Owner != "Example Telecom" || got[1].Owner != "" {
+		t.Errorf("got %+v", got)
 	}
 }

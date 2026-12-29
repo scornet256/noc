@@ -5,6 +5,7 @@ const $ = (s) => document.querySelector(s), pick = (k, or) => { try { return loc
 const keep = (k, v) => { try { localStorage.setItem(k, v); } catch { /* only for this page then */ } };
 const [about, shapes] = await Promise.all(["about.json", "land.json"].map((u) => fetch(u).then((r) => r.json())));
 document.title = about.name; $("#demo").hidden = !about.demo;
+if (about.details) Object.assign($("#details"), { href: about.details, hidden: false });
 let view = location.hash === "#lan" ? "lan" : "internet", zoom = pick("zoom", "world"), news = {}, hits = { internet: [], lan: [] }, no = { internet: [], lan: [] };
 const scene = new Scene($("#map"), about, shapes), wires = new Map();
 
@@ -33,13 +34,13 @@ function tiles() {
   $("#bars").innerHTML = s.hours.map((n, i) => `<i style="height:${n / most * 100}%" data-tip="${time(s.first + i * 3600).slice(0, 5)} · ${fmt(n)} requests"></i>`).join("");
   $("#services").innerHTML = s.services.map((r) => `<tr><td><span class="name">${view === "lan" ? "" : `<span class="dot ${r.up === undefined ? "is-none" : r.up ? "" : "is-bad"}"></span>`}${esc(r.name)}</span></td><td style="width:32%">${spark(r.hours.slice(0, -1))}</td><td class="num">${fmt(r.n)}</td><td class="num">${took(r.ms || 0)}</td></tr>`).join("") || none(4, "Services show up here with their first request.");
   $("#lands").innerHTML = s.countries.map((r) => `<div>${flag(r.cc)} ${esc(land(r.cc))}<b>${fmt(r.n)}</b>${meter(r.n / s.countries[0].n)}</div>`).join("") || "Countries show up here when the server has a file with places.";
-  $("#who").innerHTML = s.clients.map((r) => `<tr><td>${visitor(r.name, r.cc)}</td><td style="width:22%">${meter(r.n / s.clients[0].n)}</td><td class="num">${fmt(r.n)}</td><td class="num">${size(r.bytes)}</td></tr>`).join("") || none(4, "Visitors show up here with their first request.");
+  $("#who").innerHTML = s.clients.map((r) => `<tr><td>${visitor(r.name, r.cc)}</td><td class="by">${r.by ? `<small>${esc(r.by)}</small>` : ""}${meter(r.n / s.clients[0].n)}</td><td class="num">${fmt(r.n)}</td><td class="num">${size(r.bytes)}</td></tr>`).join("") || none(4, "Visitors show up here with their first request.");
   fit();
 }
 function lines() {
   const room = Math.max(1, Math.floor($("#log").parentNode.clientHeight / 24));
-  $("#log").innerHTML = hits[view].slice(-room).map((h) => `<div><span class="t">${time(h.at)}</span><span>${flag(h.cc)}</span><span class="c">${esc(h.who)}</span><span>${esc(h.s || "no service")}</span><span class="p t">${esc(h.m)} ${esc(h.p)}</span><span class="r ${bad(h.c) ? "warn" : "ok"}">${h.c || "cut"}</span><span class="r">${size(h.b)}</span><span class="r ms t">${took(h.ms)}</span></div>`).join("");
-  $("#refused").innerHTML = no[view].slice(0, 9).map((h) => `<li class="commit" style="--c:var(--peach)"><div class="commit-head"><span class="hash">${h.c || "cut"}</span>${h.times > 1 ? `<span class="ref ref-notice">${h.times} times</span>` : ""}<time>${time(h.at)}</time></div><div class="subject">${flag(h.cc)} ${why(h.c)}: ${esc(h.s || "no service")}</div><div class="muted"><code>${esc(h.who)}</code> · ${esc(h.p)}</div></li>`).join("") || '<li class="empty">Requests that got a no show up here.</li>';
+  $("#log").innerHTML = hits[view].slice(-room).map((h) => `<div><span class="t">${time(h.at)}</span><span>${flag(h.cc)}</span><span class="c"${h.by ? ` data-tip="${esc(h.by)}"` : ""}>${esc(h.who)}</span><span>${esc(h.s || "no service")}</span><span class="p t">${esc(h.m)} ${esc(h.p)}</span><span class="r ${bad(h.c) ? "warn" : "ok"}">${h.c || "cut"}</span><span class="r">${size(h.b)}</span><span class="r ms t">${took(h.ms)}</span></div>`).join("");
+  $("#refused").innerHTML = no[view].slice(0, 9).map((h) => `<li class="commit" style="--c:var(--peach)"><div class="commit-head"><span class="hash">${h.c || "cut"}</span>${h.times > 1 ? `<span class="ref ref-notice">${h.times} times</span>` : ""}<time>${time(h.at)}</time></div><div class="subject">${flag(h.cc)} ${why(h.c)}: ${esc(h.s || "no service")}</div><div class="muted"><code>${esc(h.who)}</code>${h.by ? " · " + esc(h.by) : ""} · ${esc(h.p)}</div></li>`).join("") || '<li class="empty">Requests that got a no show up here.</li>';
   fit();
 }
 function take(h) {

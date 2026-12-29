@@ -2,7 +2,6 @@
 package live
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -35,6 +34,7 @@ type Config struct {
 	Hide    string // services that nobody has to see
 	Names   string // address=name
 	Geo     string // file with places of addresses; may be empty
+	Owners  string // file with owners of addresses; may be empty
 	DNS     string // server for the names of machines; empty: that of the system
 }
 
@@ -52,6 +52,7 @@ type Hit struct {
 	View    string  `json:"v"`
 	At      int64   `json:"at"`
 	Client  string  `json:"who"`
+	Owner   string  `json:"by,omitempty"`
 	Country string  `json:"cc,omitempty"`
 	Lat     float32 `json:"la,omitempty"`
 	Lon     float32 `json:"lo,omitempty"`
@@ -128,7 +129,7 @@ func New(cfg Config, log *slog.Logger) (*Live, error) {
 		return nil, fmt.Errorf("ignore: %w", err)
 	}
 	l := &Live{cfg: cfg, logs: loki.New(cfg.Loki), ignore: ignore, log: log,
-		who:      &who{names: names, place: nowhere, lookup: resolver(cfg.DNS), hosts: map[netip.Addr]host{}},
+		who:      &who{names: names, place: nowhere, owner: nobody, lookup: resolver(cfg.DNS), hosts: map[netip.Addr]host{}},
 		days:     map[string]*traffic.Day{Internet: traffic.NewDay(), LAN: traffic.NewDay()},
 		watchers: map[chan []byte]struct{}{}, up: map[string]bool{}, refused: map[string][]Hit{}, passed: map[string][]time.Time{}}
 	if cfg.Router != "" {
@@ -141,6 +142,12 @@ func New(cfg Config, log *slog.Logger) (*Live, error) {
 			return nil, fmt.Errorf("places: %w", err)
 		}
 		l.who.place = l.who.find
+	}
+	if cfg.Owners != "" {
+		if l.who.owners, err = maxminddb.Open(cfg.Owners); err != nil {
+			return nil, fmt.Errorf("owners: %w", err)
+		}
+		l.who.owner = l.who.findOwner
 	}
 	if l.query, err = query(cfg.App, cfg.Hide, ignore); err != nil {
 		return nil, err
@@ -283,7 +290,9 @@ func (l *Live) show(ctx context.Context, r traffic.Request, name string, fly boo
 	}
 	view, c := Internet, traffic.Client{Name: name}
 	if r.Host == l.cfg.Edge {
-		c.Name = cmp.Or(l.who.given(r.Addr), r.Addr.String())
+		if c.Name = l.who.given(r.Addr); c.Name == "" {
+			c.Name, c.Owner = r.Addr.String(), l.who.owner(r.Addr)
+		}
 		c.Place = l.who.place(r.Addr)
 	} else {
 		view = LAN
@@ -295,7 +304,7 @@ func (l *Live) show(ctx context.Context, r traffic.Request, name string, fly boo
 	if !fly && !r.Refused() {
 		return
 	}
-	h := Hit{View: view, At: r.Time.Unix(), Client: c.Name, Country: c.Country, Lat: c.Lat, Lon: c.Lon,
+	h := Hit{View: view, At: r.Time.Unix(), Client: c.Name, Owner: c.Owner, Country: c.Country, Lat: c.Lat, Lon: c.Lon,
 		Service: r.Service, Host: r.Host, Method: r.Method, Path: r.ShortPath(), Status: r.Status, Bytes: r.Bytes,
 		Took: r.Took.Milliseconds()}
 	l.mu.Lock()
