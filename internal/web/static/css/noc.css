@@ -108,9 +108,16 @@ td:first-child { padding: 0; }
   .noc { height: auto; } .wall { grid-template-columns: minmax(0, 1fr); } .col:nth-child(2) { order: -1; }
   .grow { flex: none; } .map { height: 620px; }
 }
+@media (max-width: 1000px) {
+  .titlebar.is-told { grid-template: 52px auto / auto 1fr auto; height: auto; }
+  .is-told .where { order: 1; grid-column: 1 / -1; justify-self: center; margin: -4px 8px 12px; font-size: 14px; white-space: normal; } .is-told .bar-end { grid-column: 3; }
+}
 @media (max-width: 780px) {
   .where .muted { display: none; } .lands { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .map-head { flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 16px; } .map { height: 560px; } .titlebar .where { display: none; } .lands div { font-size: 13px; } .who td:nth-child(2), .who th:nth-child(2) { display: none; }
+  .map-head { flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 16px; } .map { height: 560px; }
+  .titlebar { grid-template-columns: auto 1fr auto; } .where { justify-self: end; margin-right: 6px; }
+  .titlebar:not(.is-told) #state { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .lands div { font-size: 13px; } .who td:nth-child(2), .who th:nth-child(2) { display: none; }
   .who td { height: 42px; } .who td:first-child { width: 60%; max-width: 0; } .under { display: block; }
   .lines div { grid-template-columns: 70px 24px 1fr 40px 70px; } .lines .c, .lines .p, .lines .ms { display: none; }
 }
@@ -119,6 +126,7 @@ td:first-child { padding: 0; }
 .tab { font: 500 14px var(--sans); background: none; border: 0; cursor: pointer; }
 @media (max-width: 780px) { .tab svg { display: block; } .tab span { display: none; } }
 .tab[aria-pressed="true"] { color: var(--crust); background: var(--primary); }
+@media (max-width: 400px) { .titlebar { gap: 6px; } .where { margin-right: 0; } }
 .no-lan [data-only="lan"], .is-lan [data-only="internet"] { display: none !important; }
 .empty { color: var(--subtext0); }
 .p { min-width: 0; }

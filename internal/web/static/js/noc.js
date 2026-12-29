@@ -4,7 +4,7 @@ import { Scene } from "./scene.js";
 const $ = (s) => document.querySelector(s), pick = (k, or) => { try { return localStorage.getItem(k) || or; } catch { return or; } };
 const keep = (k, v) => { try { localStorage.setItem(k, v); } catch { /* only for this page then */ } };
 const [about, shapes] = await Promise.all(["about.json", "land.json"].map((u) => fetch(u).then((r) => r.json())));
-document.title = about.name; $("#version").textContent = /^\d/.test(about.version) ? "v" + about.version : about.version; $("#demo").hidden = !about.demo;
+document.title = about.name; $(".source").ariaLabel = `source code, ${/^\d/.test(about.version) ? "v" : ""}${about.version}`; $("#version").textContent = /^\d/.test(about.version) ? "v" + about.version : about.version; $("#demo").hidden = !about.demo;
 let view = location.hash === "#lan" ? "lan" : "internet", zoom = pick("zoom", "world"), news = {}, hits = { internet: [], lan: [] }, no = { internet: [], lan: [] };
 const scene = new Scene($("#map"), about, shapes), wires = new Map();
 
@@ -68,10 +68,15 @@ function take(h) {
     scene.wires = [...wires.values()];
   }
 }
+// A phone has room for the dot only, and gets the words when there is something to tell.
+function say(c, t) {
+  $("#state-dot").className = "dot " + c; $("#state").textContent = t;
+  $(".titlebar").classList.toggle("is-told", c !== "");
+}
 function status(m) {
   const down = (news.internet?.services || []).filter((s) => s.up === false).map((s) => s.name), checked = (news.internet?.services || []).some((s) => s.up);
-  const [c, t] = m.behind ? ["is-wait", "the logs do not answer, trying again"] : down.length ? ["is-bad", `${down.join(", ")} ${down.length > 1 ? "are" : "is"} down`] : m.filling ? ["is-wait", "reading the last 24 hours"] : ["", checked ? "every checked service works" : "live"];
-  $("#state-dot").className = "dot " + c; $("#state").textContent = t;
+  const [c, t] = m.behind ? ["is-wait", "the logs do not answer, trying again"] : down.length ? ["is-bad", `${down.length > 3 ? `${down.length} services` : down.join(", ")} ${down.length > 1 ? "are" : "is"} down`] : m.filling ? ["is-wait", "reading the last 24 hours"] : ["", checked ? "every checked service works" : "live"];
+  say(c, t);
 }
 function choose(v, z) {
   view = v; zoom = z; keep("zoom", z);
@@ -98,7 +103,7 @@ function connect() {
   const stream = new EventSource("live");
   stream.onmessage = hear;
   stream.onerror = () => {
-    $("#state-dot").className = "dot is-wait"; $("#state").textContent = "no connection, trying again";
+    say("is-wait", "no connection, trying again");
     if (stream.readyState === EventSource.CLOSED) setTimeout(connect, 5000 + Math.random() * 5000);
   };
 }
