@@ -1,6 +1,7 @@
 package traffic
 
 import (
+	"cmp"
 	"math"
 	"slices"
 	"sync"
@@ -9,9 +10,11 @@ import (
 
 const (
 	hours = 24
-	// so that a scan from very many addresses cannot fill the memory
-	mostKeys = 20000
-	steps    = 64
+	// So that a scan from very many addresses cannot fill the memory: the clients of all hours together, and the places
+	// of one hour.
+	mostClients = 20000
+	mostPlaces  = 2000
+	steps       = 64
 )
 
 type count struct {
@@ -56,11 +59,12 @@ type Client struct {
 
 // Day keeps the numbers of the last 24 hours, in buckets of an hour.
 type Day struct {
-	mu     sync.Mutex
-	hours  map[int64]*hour
-	recent []moment
-	who    map[string]about
-	now    func() time.Time
+	mu      sync.Mutex
+	hours   map[int64]*hour
+	clients int        // in all hours together
+	recent  [60]second // the last minute, a second has a fixed place
+	who     map[string]about
+	now     func() time.Time
 }
 
 // about is what does not change about a client.
@@ -68,9 +72,8 @@ type about struct {
 	country, owner, page string
 }
 
-type moment struct {
-	at    time.Time
-	bytes int64
+type second struct {
+	at, n, bytes int64
 }
 
 // NewDay is a day without requests.
@@ -78,17 +81,76 @@ func NewDay() *Day {
 	return &Day{hours: map[int64]*hour{}, who: map[string]about{}, now: time.Now}
 }
 
-func add(m map[string]*count, key string, bytes int64) {
+// add says if the key is new.
+func add(m map[string]*count, key string, bytes int64) bool {
 	c := m[key]
-	if c == nil {
-		if len(m) >= mostKeys {
-			return
-		}
+	fresh := c == nil
+	if fresh {
 		c = &count{}
 		m[key] = c
 	}
 	c.n++
 	c.bytes += bytes
+	return fresh
+}
+
+// everyone is the clients of these hours together.
+func everyone(all map[int64]*hour) map[string]count {
+	most := 0
+	for _, h := range all {
+		most = max(most, len(h.clients))
+	}
+	out := make(map[string]count, most)
+	for _, h := range all {
+		for k, c := range h.clients {
+			t := out[k]
+			out[k] = count{t.n + c.n, t.bytes + c.bytes}
+		}
+	}
+	return out
+}
+
+// forget drops the clients with the fewest requests, so that the ones that matter stay when there are too many. Half of
+// the room is free afterwards, however often the ones that stay came back.
+func (d *Day) forget() {
+	all := everyone(d.hours)
+	rows := make([]Row, 0, len(all))
+	for k, c := range all {
+		rows = append(rows, Row{Name: k, N: c.n})
+	}
+	slices.SortFunc(rows, before)
+	d.clients = 0
+	for _, r := range rows {
+		in := 0
+		for _, h := range d.hours {
+			if h.clients[r.Name] != nil {
+				in++
+			}
+		}
+		if d.clients+in <= mostClients/2 {
+			d.clients += in
+			continue
+		}
+		for _, h := range d.hours {
+			delete(h.clients, r.Name)
+		}
+	}
+	d.tidy()
+}
+
+// tidy drops what is known about clients that are in no hour any more.
+func (d *Day) tidy() {
+	for k := range d.who {
+		seen := false
+		for _, h := range d.hours {
+			if seen = h.clients[k] != nil; seen {
+				break
+			}
+		}
+		if !seen {
+			delete(d.who, k)
+		}
+	}
 }
 
 // step of a duration on a scale where each step is a quarter longer, so 64 steps reach from 1 ms to 20 minutes
@@ -127,11 +189,13 @@ func (d *Day) Add(r Request, c Client) {
 	if h == nil {
 		h = newHour()
 		d.hours[key] = h
-		for k := range d.hours {
+		for k, old := range d.hours {
 			if k <= now.Unix()/3600-hours {
+				d.clients -= len(old.clients)
 				delete(d.hours, k)
 			}
 		}
+		d.tidy()
 	}
 	h.n++
 	h.bytes += r.Bytes
@@ -145,16 +209,17 @@ func (d *Day) Add(r Request, c Client) {
 		s.bytes += r.Bytes
 		s.took[step(r.Took)]++
 	}
-	add(h.clients, c.Name, r.Bytes)
 	if c.Country != "" || c.Owner != "" || c.Page != "" {
-		if len(d.who) > 2*mostKeys {
-			clear(d.who)
-		}
 		d.who[c.Name] = about{c.Country, c.Owner, c.Page}
+	}
+	if add(h.clients, c.Name, r.Bytes) {
+		if d.clients++; d.clients > mostClients {
+			d.forget()
+		}
 	}
 	if c.Country != "" {
 		add(h.countries, c.Country, r.Bytes)
-		if len(h.places) < mostKeys {
+		if _, known := h.places[c.Place]; known || len(h.places) < mostPlaces {
 			h.places[c.Place]++
 		}
 	}
@@ -168,8 +233,13 @@ func (d *Day) Add(r Request, c Client) {
 	case r.Status >= 500:
 		h.broken++
 	}
-	if now.Sub(r.Time) < time.Minute {
-		d.recent = append(d.recent, moment{r.Time, r.Bytes})
+	if at := min(r.Time.Unix(), now.Unix()); now.Unix()-at < 60 {
+		s := &d.recent[at%60]
+		if s.at != at {
+			*s = second{at: at}
+		}
+		s.n++
+		s.bytes += r.Bytes
 	}
 }
 
@@ -213,12 +283,25 @@ type Summary struct {
 	Spots     []Spot  `json:"spots"`
 }
 
-func top(m map[string]*count, most int, more func(string) about) []Row {
-	rows := make([]Row, 0, len(m))
-	for k, c := range m {
-		rows = append(rows, Row{Name: k, N: c.n, Bytes: c.bytes})
+func before(a, b Row) int {
+	if a.N != b.N {
+		return cmp.Compare(b.N, a.N)
 	}
-	rows = sorted(rows, most)
+	return cmp.Compare(a.Name, b.Name)
+}
+
+// top keeps only the rows it needs, as there can be very many.
+func top(m map[string]count, most int, more func(string) about) []Row {
+	rows := make([]Row, 0, most+1)
+	for k, c := range m {
+		r := Row{Name: k, N: c.n, Bytes: c.bytes}
+		if len(rows) == most && before(r, rows[most-1]) > 0 {
+			continue
+		}
+		at, _ := slices.BinarySearchFunc(rows, r, before)
+		rows = slices.Insert(rows, at, r)
+		rows = rows[:min(most, len(rows))]
+	}
 	for i := range rows {
 		a := more(rows[i].Name)
 		rows[i].Country, rows[i].Owner, rows[i].Page = a.country, a.owner, a.page
@@ -227,15 +310,7 @@ func top(m map[string]*count, most int, more func(string) about) []Row {
 }
 
 func sorted(rows []Row, most int) []Row {
-	slices.SortFunc(rows, func(a, b Row) int {
-		if a.N != b.N {
-			return int(b.N - a.N)
-		}
-		if a.Name < b.Name {
-			return -1
-		}
-		return 1
-	})
+	slices.SortFunc(rows, before)
 	return rows[:min(most, len(rows))]
 }
 
@@ -247,27 +322,20 @@ func (d *Day) Summary() Summary {
 	last := now.Unix() / 3600
 	first := last - hours + 1
 	s := Summary{Hours: make([]int64, hours), First: first * 3600}
-	d.recent = slices.DeleteFunc(d.recent, func(m moment) bool { return now.Sub(m.at) >= time.Minute })
-	s.Minute = len(d.recent)
 	for _, m := range d.recent {
-		s.Bits += m.bytes * 8 / 60
-	}
-	services, clients, countries, spots := map[string]*service{}, map[string]*count{}, map[string]*count{}, map[Place]int64{}
-	perHour := map[string][]int64{}
-	sum := func(to, from map[string]*count) {
-		for k, c := range from {
-			if to[k] == nil {
-				to[k] = &count{}
-			}
-			to[k].n += c.n
-			to[k].bytes += c.bytes
+		if now.Unix()-m.at < 60 {
+			s.Minute += int(m.n)
+			s.Bits += m.bytes * 8 / 60
 		}
 	}
+	services, countries, spots := map[string]*service{}, map[string]count{}, map[Place]int64{}
+	perHour, seen := map[string][]int64{}, map[int64]*hour{}
 	for i := range int64(hours) {
 		h := d.hours[first+i]
 		if h == nil {
 			continue
 		}
+		seen[first+i] = h
 		s.Hours[i] = h.n
 		s.Total += h.n
 		s.Bytes += h.bytes
@@ -288,14 +356,17 @@ func (d *Day) Summary() Summary {
 				t.took[j] += n
 			}
 		}
-		sum(clients, h.clients)
-		sum(countries, h.countries)
+		for k, c := range h.countries {
+			t := countries[k]
+			countries[k] = count{t.n + c.n, t.bytes + c.bytes}
+		}
 		if first+i >= last-1 {
 			for p, n := range h.places {
 				spots[p] += n
 			}
 		}
 	}
+	clients := everyone(seen)
 	s.Visitors = len(clients)
 	s.Services = make([]Row, 0, len(services))
 	for k, v := range services {
@@ -308,7 +379,7 @@ func (d *Day) Summary() Summary {
 	for p, n := range spots {
 		s.Spots = append(s.Spots, Spot{p.Country, p.Lat, p.Lon, n})
 	}
-	slices.SortFunc(s.Spots, func(a, b Spot) int { return int(b.N - a.N) })
+	slices.SortFunc(s.Spots, func(a, b Spot) int { return cmp.Compare(b.N, a.N) })
 	s.Spots = s.Spots[:min(400, len(s.Spots))]
 	return s
 }

@@ -83,12 +83,92 @@ func TestDay(t *testing.T) {
 	}
 }
 
-func TestDayStaysSmall(t *testing.T) {
-	d := NewDay()
-	for i := range mostKeys + 100 {
-		d.Add(Request{Time: time.Now()}, Client{Name: strconv.Itoa(i)})
+// fill gives every hour its own clients, as a scan from very many addresses does.
+func fill(d *Day, now time.Time, each int) {
+	for h := range hours {
+		for i := range each {
+			d.Add(Request{Time: now.Add(-time.Duration(h) * time.Hour)}, Client{Name: strconv.Itoa(h) + "/" + strconv.Itoa(i), Owner: "x"})
+		}
 	}
-	if s := d.Summary(); s.Total != mostKeys+100 || s.Visitors > 2*mostKeys {
-		t.Errorf("total %d visitors %d", s.Total, s.Visitors)
+}
+
+func TestDayStaysSmall(t *testing.T) {
+	d, now := NewDay(), time.Now()
+	d.now = func() time.Time { return now }
+	for range 50 {
+		d.Add(Request{Time: now.Add(-3 * time.Hour)}, Client{Name: "regular", Owner: "someone"})
+	}
+	fill(d, now, mostClients)
+	s := d.Summary()
+	if s.Total != hours*mostClients+50 || s.Visitors > mostClients || len(d.who) > mostClients+1 {
+		t.Errorf("total %d, %d visitors, %d known", s.Total, s.Visitors, len(d.who))
+	}
+	if c := s.Clients[0]; c.Name != "regular" || c.N != 50 || c.Owner != "someone" {
+		t.Errorf("the scan pushed out who matters: %+v", c)
+	}
+	kept := 0
+	for _, h := range d.hours {
+		kept += len(h.clients)
+	}
+	if kept != d.clients || kept > mostClients {
+		t.Errorf("%d kept, %d counted", kept, d.clients)
+	}
+	if b := testing.Benchmark(func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			d.Summary()
+		}
+	}); b.AllocedBytesPerOp() > 8<<20 {
+		t.Errorf("a summary takes %d bytes", b.AllocedBytesPerOp())
+	}
+}
+
+// Clients that come back every hour take a place in each, and still have to leave room for others.
+func TestForgetLeavesRoom(t *testing.T) {
+	d, now := NewDay(), time.Now()
+	d.now = func() time.Time { return now }
+	for h := range hours {
+		for i := range mostClients / hours {
+			for range 2 {
+				d.Add(Request{Time: now.Add(-time.Duration(h) * time.Hour)}, Client{Name: strconv.Itoa(i)})
+			}
+		}
+	}
+	for i := range 100 {
+		d.Add(Request{Time: now}, Client{Name: "new" + strconv.Itoa(i)})
+	}
+	if d.clients > mostClients/2+100 {
+		t.Errorf("%d kept, so it cleans up again and again", d.clients)
+	}
+}
+
+// The last minute has a fixed size, also when nobody asks for a summary.
+func TestLastMinute(t *testing.T) {
+	d, now := NewDay(), time.Unix(1798578000, 0)
+	d.now = func() time.Time { return now }
+	for range 300 {
+		now = now.Add(time.Second)
+		for range 50 {
+			d.Add(Request{Time: now, Bytes: 75}, Client{Name: "a"})
+		}
+	}
+	d.Add(Request{Time: now.Add(5 * time.Second), Bytes: 75}, Client{Name: "a"}) // a clock that is ahead
+	if s := d.Summary(); s.Minute != 3001 || s.Bits < 29000 || s.Bits > 31000 {
+		t.Errorf("%d in the last minute, %d bits a second", s.Minute, s.Bits)
+	}
+	now = now.Add(time.Minute)
+	if s := d.Summary(); s.Minute != 0 || s.Bits != 0 {
+		t.Errorf("a minute later: %d, %d", s.Minute, s.Bits)
+	}
+}
+
+func TestTop(t *testing.T) {
+	m := map[string]count{}
+	for i := range 100 {
+		m[strconv.Itoa(i)] = count{n: int64(i / 2)}
+	}
+	rows := top(m, 3, func(string) about { return about{} })
+	if len(rows) != 3 || rows[0].Name != "98" || rows[1].Name != "99" || rows[2].Name != "96" {
+		t.Errorf("%+v", rows)
 	}
 }

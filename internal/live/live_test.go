@@ -148,13 +148,53 @@ func TestThin(t *testing.T) {
 
 func TestWatch(t *testing.T) {
 	l := testLive(t, "")
-	first, _, stop, err := l.Watch()
+	first, _, stop, err := l.Watch("a")
 	if err != nil || !strings.Contains(string(first), `"internet":{`) {
 		t.Fatalf("%s %v", first, err)
 	}
 	stop()
 	if len(l.watchers) != 0 {
 		t.Error("still watching")
+	}
+}
+
+// One client cannot take all places, and when all are taken whoever has the most gives one up.
+func TestWatchIsShared(t *testing.T) {
+	l := testLive(t, "")
+	var news []<-chan []byte
+	open := func(client string) error {
+		_, n, _, err := l.Watch(client)
+		if err == nil {
+			news = append(news, n)
+		}
+		return err
+	}
+	for range mostEach {
+		if err := open("greedy"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := open("greedy"); !errors.Is(err, ErrTooMany) {
+		t.Errorf("one too many: %v", err)
+	}
+	for i := range mostOpen - mostEach {
+		if err := open(strconv.Itoa(i)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := open("late"); err != nil {
+		t.Fatalf("no place for a new page: %v", err)
+	}
+	if _, on := <-news[0]; on {
+		t.Error("the oldest page of the greedy one is still open")
+	}
+	if len(l.watchers) != mostOpen {
+		t.Errorf("%d pages", len(l.watchers))
+	}
+	select {
+	case <-news[mostEach]:
+		t.Error("someone else lost their page")
+	default:
 	}
 }
 

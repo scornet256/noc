@@ -80,6 +80,8 @@ const (
 	every    = time.Second
 	mostHits = 40 // in one message; the rest only counts
 	hold     = 4 * time.Second
+	mostOpen = 100 // pages at the same time
+	mostEach = 10  // of one client
 	keep     = 15 * time.Second
 )
 
@@ -100,7 +102,7 @@ type Live struct {
 	log    *slog.Logger
 
 	mu       sync.Mutex
-	watchers map[chan []byte]struct{}
+	watchers []*watcher // the oldest first
 	hits     []Hit
 	recent   []Hit
 	refused  map[string][]Hit // the newest first
@@ -108,9 +110,18 @@ type Live struct {
 	behind   bool
 	filling  bool
 
+	counting sync.Mutex // before mu
+	counted  time.Time
+	last     Message
+
 	// Only used by the loop that follows Loki.
 	passed  map[string][]time.Time // requests that the edge sent on
 	waiting []waiting
+}
+
+type watcher struct {
+	news   chan []byte
+	client string
 }
 
 type waiting struct {
@@ -131,9 +142,8 @@ func New(cfg Config, log *slog.Logger) (*Live, error) {
 		return nil, fmt.Errorf("ignore: %w", err)
 	}
 	l := &Live{cfg: cfg, logs: loki.New(cfg.Loki), ignore: ignore, log: log,
-		who:      &who{names: names, place: nowhere, owner: nobody, number: nothing, lookup: resolver(cfg.DNS), hosts: map[netip.Addr]host{}},
-		days:     map[string]*traffic.Day{Internet: traffic.NewDay(), LAN: traffic.NewDay()},
-		watchers: map[chan []byte]struct{}{}, up: map[string]bool{}, refused: map[string][]Hit{}, passed: map[string][]time.Time{}}
+		who:  &who{names: names, place: nowhere, owner: nobody, number: nothing, lookup: resolver(cfg.DNS), hosts: map[netip.Addr]host{}},
+		days: map[string]*traffic.Day{Internet: traffic.NewDay(), LAN: traffic.NewDay()}, up: map[string]bool{}, refused: map[string][]Hit{}, passed: map[string][]time.Time{}}
 	if cfg.Router != "" {
 		if l.router, err = netip.ParseAddr(cfg.Router); err != nil {
 			return nil, fmt.Errorf("router: %w", err)
@@ -522,9 +532,9 @@ func (l *Live) tell(ctx context.Context) {
 			continue
 		}
 		l.mu.Lock()
-		for w := range l.watchers {
+		for _, w := range l.watchers {
 			select {
-			case w <- data:
+			case w.news <- data:
 			default: // too slow: it misses one
 			}
 		}
@@ -544,7 +554,13 @@ func thin(hits []Hit) []Hit {
 	return out
 }
 
+// numbers are at most a second old, so that many new pages at once do not each count everything again.
 func (l *Live) numbers() Message {
+	l.counting.Lock()
+	defer l.counting.Unlock()
+	if time.Since(l.counted) < time.Second {
+		return l.last
+	}
 	internet, lan := l.days[Internet].Summary(), l.days[LAN].Summary()
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -553,30 +569,62 @@ func (l *Live) numbers() Message {
 			internet.Services[i].Up = &up
 		}
 	}
-	return Message{Internet: &internet, LAN: &lan, Behind: l.behind, Filling: l.filling}
+	l.last, l.counted = Message{Internet: &internet, LAN: &lan, Behind: l.behind, Filling: l.filling}, time.Now()
+	return l.last
 }
 
-// Watch gives the news from now on, starting with everything a new page needs. Call stop afterwards.
-func (l *Live) Watch() (first []byte, news <-chan []byte, stop func(), err error) {
+// ErrTooMany is for a client that has too many pages open already.
+var ErrTooMany = errors.New("too many pages are open")
+
+// Watch gives the news from now on, starting with everything a new page needs. Call stop afterwards. The news ends when
+// the place is needed for someone else.
+func (l *Live) Watch(client string) (first []byte, news <-chan []byte, stop func(), err error) {
+	w := &watcher{make(chan []byte, 8), client}
+	if err := l.enter(w); err != nil {
+		return nil, nil, nil, err
+	}
 	m := l.numbers()
 	l.mu.Lock()
-	defer l.mu.Unlock()
-	if len(l.watchers) >= 100 {
-		return nil, nil, nil, errors.New("too many pages are open")
-	}
 	first, err = json.Marshal(struct {
 		Message
 		Recent  []Hit            `json:"recent"`
 		Refused map[string][]Hit `json:"refused"`
 	}{m, l.recent, l.refused})
+	l.mu.Unlock()
 	if err != nil {
+		l.leave(w)
 		return nil, nil, nil, err
 	}
-	c := make(chan []byte, 8)
-	l.watchers[c] = struct{}{}
-	return first, c, func() {
-		l.mu.Lock()
-		defer l.mu.Unlock()
-		delete(l.watchers, c)
-	}, nil
+	return first, w.news, func() { l.leave(w) }, nil
+}
+
+// enter finds a place. When all are taken, whoever has the most pages open loses the oldest one.
+func (l *Live) enter(w *watcher) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	open := map[string]int{}
+	for _, o := range l.watchers {
+		open[o.client]++
+	}
+	if open[w.client] >= mostEach {
+		return ErrTooMany
+	}
+	if len(l.watchers) >= mostOpen {
+		out := l.watchers[0]
+		for _, o := range l.watchers {
+			if open[o.client] > open[out.client] {
+				out = o
+			}
+		}
+		l.watchers = slices.DeleteFunc(l.watchers, func(o *watcher) bool { return o == out })
+		close(out.news)
+	}
+	l.watchers = append(l.watchers, w)
+	return nil
+}
+
+func (l *Live) leave(w *watcher) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.watchers = slices.DeleteFunc(l.watchers, func(o *watcher) bool { return o == w })
 }

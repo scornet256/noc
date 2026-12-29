@@ -4,9 +4,12 @@ package web
 import (
 	"embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"net/http"
+	"net/netip"
+	"strings"
 	"time"
 
 	"git.simoncor.net/golang/noc/internal/live"
@@ -56,10 +59,34 @@ func New(l *live.Live, page Page) (http.Handler, error) {
 	}), nil
 }
 
-func stream(l *live.Live, w http.ResponseWriter, r *http.Request) {
-	first, news, stop, err := l.Watch()
+// client is who asks: the address that the proxy saw, when it is on this machine or in the network. The last address in
+// the header is from that proxy, the ones before it can be made up. With IPv6 someone has a whole /64.
+func client(r *http.Request) string {
+	from, err := netip.ParseAddrPort(r.RemoteAddr)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusServiceUnavailable)
+		return r.RemoteAddr
+	}
+	a := from.Addr().Unmap()
+	if a.IsLoopback() || a.IsPrivate() {
+		all := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
+		if seen, err := netip.ParseAddr(strings.TrimSpace(all[len(all)-1])); err == nil {
+			a = seen.Unmap()
+		}
+	}
+	if a.Is6() {
+		return netip.PrefixFrom(a.WithZone(""), 64).Masked().String()
+	}
+	return a.String()
+}
+
+func stream(l *live.Live, w http.ResponseWriter, r *http.Request) {
+	first, news, stop, err := l.Watch(client(r))
+	if errors.Is(err, live.ErrTooMany) {
+		http.Error(w, err.Error(), http.StatusTooManyRequests)
+		return
+	}
+	if err != nil {
+		http.Error(w, "no news", http.StatusInternalServerError)
 		return
 	}
 	defer stop()
@@ -67,6 +94,7 @@ func stream(l *live.Live, w http.ResponseWriter, r *http.Request) {
 	out := http.NewResponseController(w)
 	send := func(data []byte) bool {
 		_ = out.SetWriteDeadline(time.Now().Add(10 * time.Second))
+		//nolint:gosec // json in an event stream, never read as a page
 		_, err := fmt.Fprintf(w, "data: %s\n\n", data)
 		return err == nil && out.Flush() == nil
 	}
@@ -77,8 +105,8 @@ func stream(l *live.Live, w http.ResponseWriter, r *http.Request) {
 		select {
 		case <-r.Context().Done():
 			return
-		case data := <-news:
-			if !send(data) {
+		case data, open := <-news:
+			if !open || !send(data) {
 				return
 			}
 		}

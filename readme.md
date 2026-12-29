@@ -32,6 +32,9 @@ NOC_LOKI=http://loki.example.com:3100 go run .
 
 There is no login, so keep it inside your network: it shows addresses and paths.
 
+At most 100 pages can be open, and 10 for one address. Behind a proxy that is the address the proxy puts last in
+`X-Forwarded-For`, which only counts when the proxy is on this machine or in a private network.
+
 | Variable       | Default                 | What                                                                      |
 | -------------- | ----------------------- | ------------------------------------------------------------------------- |
 | `NOC_LISTEN`   | `:8080`                 | Address to listen on                                                      |

@@ -93,13 +93,20 @@ document.addEventListener("pointermove", (e) => {
 });
 addEventListener("resize", lines);
 
-// The browser connects again by itself when the stream breaks.
-const stream = new EventSource("live");
-stream.onmessage = (e) => {
+// The browser connects again by itself when the stream breaks, but it gives up after an answer such as "too busy".
+function connect() {
+  const stream = new EventSource("live");
+  stream.onmessage = hear;
+  stream.onerror = () => {
+    $("#state-dot").className = "dot is-wait"; $("#state").textContent = "no connection, trying again";
+    if (stream.readyState === EventSource.CLOSED) setTimeout(connect, 5000 + Math.random() * 5000);
+  };
+}
+function hear(e) {
   const m = JSON.parse(e.data);
   if (m.recent) { hits = { internet: [], lan: [] }; no = { internet: [], lan: [] }; m.recent.forEach(take); for (const v of ["internet", "lan"]) no[v] = (m.refused[v] || []).map((h) => ({ ...h, times: 1 })); lines(); }
   if (m.internet) { news = m; scene.data(m.internet, m.lan); tiles(); status(m); }
   if (m.hits) { m.hits.forEach((h) => { take(h); scene.add(h); }); lines(); }
-};
-stream.onerror = () => { $("#state-dot").className = "dot is-wait"; $("#state").textContent = "no connection, trying again"; };
+}
 choose(view, zoom);
+connect();
