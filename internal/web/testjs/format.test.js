@@ -14,5 +14,6 @@ test("sizes and answers", () => {
   assert.equal(size(999), "999 B");
   assert.equal(size(5.1e9), "5.1 GB");
   assert.equal(why(502), "The service failed");
+  assert.equal(why(501), "Not supported");
   assert.ok(bad(0) && bad(404) && !bad(302));
 });

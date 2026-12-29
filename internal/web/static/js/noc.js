@@ -18,10 +18,13 @@ function spark(v) {
 function fit() {
   document.querySelectorAll(".clip").forEach((c) => {
     const end = c.getBoundingClientRect().bottom + 1;
-    c.querySelectorAll("tbody tr, .commit").forEach((r) => { r.style.visibility = r.getBoundingClientRect().bottom - (r.matches(".commit") ? 14 : 0) > end ? "hidden" : ""; });
+    const rows = [...c.querySelectorAll("tbody tr, .commit")], shown = rows.filter((r) => r.getBoundingClientRect().bottom - (r.matches(".commit") ? 14 : 0) <= end).length;
+    rows.forEach((r, i) => { r.style.visibility = i < shown ? "" : "hidden"; r.classList.toggle("is-last", i === shown - 1); });
   });
 }
-const visitor = (name, cc) => `<span class="name">${flag(cc)} ${/^[\da-f:.]+$/.test(name) ? `<code>${esc(name)}</code>` : esc(name)}</span>`;
+const visitor = (name, cc) => `<span class="name">${flag(cc) ? `<span>${flag(cc)}</span>` : ""}${/^[\da-f:.]+$/.test(name) ? `<code>${esc(name)}</code>` : `<span>${esc(name)}</span>`}</span>`;
+const what = (h) => h.s ? `${why(h.c)}: ${esc(h.s)}` : h.c === 404 ? "Unknown address" : `${why(h.c)}: unknown address`;
+const state = (up) => up === undefined ? ["is-none", "not checked"] : up ? ["", "works"] : ["is-bad", "down"];
 const none = (n, text) => `<tr><td colspan="${n}" class="empty">${text}</td></tr>`;
 
 function tiles() {
@@ -31,16 +34,16 @@ function tiles() {
   $("#total").textContent = fmt(s.total); $("#sent").textContent = size(s.bytes); $("#uniq").textContent = fmt(s.visitors);
   for (const k of ["tooFast", "noAccess", "notFound"]) $("#" + k).textContent = fmt(s[k]);
   const most = Math.max(1, ...s.hours);
-  $("#bars").innerHTML = s.hours.map((n, i) => `<i style="height:${n / most * 100}%" data-tip="${time(s.first + i * 3600).slice(0, 5)} · ${fmt(n)} requests"></i>`).join("");
-  $("#services").innerHTML = s.services.map((r) => `<tr><td><span class="name">${view === "lan" ? "" : `<span class="dot ${r.up === undefined ? "is-none" : r.up ? "" : "is-bad"}"></span>`}${esc(r.name)}</span></td><td style="width:32%">${spark(r.hours.slice(0, -1))}</td><td class="num">${fmt(r.n)}</td><td class="num">${took(r.ms || 0)}</td></tr>`).join("") || none(4, "Services show up here with their first request.");
+  $("#bars").innerHTML = s.hours.map((n, i) => `<i style="height:${n / most * 100}%" data-tip="${time(s.first + i * 3600).slice(0, 5)} · ${fmt(n)} requests${i === s.hours.length - 1 ? " so far" : ""}"></i>`).join("");
+  $("#services").innerHTML = s.services.map((r) => `<tr><td><span class="name">${view === "lan" ? "" : `<span class="dot ${state(r.up)[0]}" data-tip="${state(r.up)[1]}"></span>`}${esc(r.name)}</span></td><td style="width:32%">${spark(r.hours.slice(0, -1))}</td><td class="num">${fmt(r.n)}</td><td class="num">${took(r.ms || 0)}</td></tr>`).join("") || none(4, "Services show up here with their first request.");
   $("#lands").innerHTML = s.countries.map((r) => `<div>${flag(r.cc)} ${esc(land(r.cc))}<b>${fmt(r.n)}</b>${meter(r.n / s.countries[0].n)}</div>`).join("") || "Countries show up here when the server has a file with places.";
-  $("#who").innerHTML = s.clients.map((r) => `<tr><td>${visitor(r.name, r.cc)}</td><td class="by">${r.by ? `<small>${esc(r.by)}</small>` : ""}${meter(r.n / s.clients[0].n)}</td><td class="num">${fmt(r.n)}</td><td class="num">${size(r.bytes)}</td></tr>`).join("") || none(4, "Visitors show up here with their first request.");
+  $("#who").innerHTML = s.clients.map((r) => `<tr><td>${visitor(r.name, r.cc)}${r.by ? `<small class="under">${esc(r.by)}</small>` : ""}</td><td class="by">${r.by ? `<small>${esc(r.by)}</small>` : ""}${meter(r.n / s.clients[0].n)}</td><td class="num">${fmt(r.n)}</td><td class="num">${size(r.bytes)}</td></tr>`).join("") || none(4, "Visitors show up here with their first request.");
   fit();
 }
 function lines() {
   const room = Math.max(1, Math.floor($("#log").parentNode.clientHeight / 24));
-  $("#log").innerHTML = hits[view].slice(-room).map((h) => `<div><span class="t">${time(h.at)}</span><span>${flag(h.cc)}</span><span class="c"${h.by ? ` data-tip="${esc(h.by)}"` : ""}>${esc(h.who)}</span><span>${esc(h.s || "no service")}</span><span class="p t">${esc(h.m)} ${esc(h.p)}</span><span class="r ${bad(h.c) ? "warn" : "ok"}">${h.c || "cut"}</span><span class="r">${size(h.b)}</span><span class="r ms t">${took(h.ms)}</span></div>`).join("");
-  $("#refused").innerHTML = no[view].slice(0, 9).map((h) => `<li class="commit" style="--c:var(--peach)"><div class="commit-head"><span class="hash">${h.c || "cut"}</span>${h.times > 1 ? `<span class="ref ref-notice">${h.times} times</span>` : ""}<time>${time(h.at)}</time></div><div class="subject">${flag(h.cc)} ${why(h.c)}: ${esc(h.s || "no service")}</div><div class="muted"><code>${esc(h.who)}</code>${h.by ? " · " + esc(h.by) : ""} · ${esc(h.p)}</div></li>`).join("") || '<li class="empty">Requests that got a no show up here.</li>';
+  $("#log").innerHTML = hits[view].slice(-room).map((h) => `<div><span class="t">${time(h.at)}</span><span>${flag(h.cc)}</span><span class="c"${h.by ? ` data-tip="${esc(h.by)}"` : ""}>${esc(h.who)}</span><span>${esc(h.s || "unknown")}</span><span class="p t">${esc(h.m)} ${esc(h.p)}</span><span class="r ${bad(h.c) ? "warn" : "ok"}">${h.c || "cut"}</span><span class="r">${size(h.b)}</span><span class="r ms t">${took(h.ms)}</span></div>`).join("");
+  $("#refused").innerHTML = no[view].slice(0, 14).map((h) => `<li class="commit" style="--c:var(--peach)"><div class="commit-head"><span class="hash">${h.c || "cut"}</span><span class="subject">${flag(h.cc)} ${what(h)}</span>${h.times > 1 ? `<span class="ref ref-notice">${h.times} times</span>` : ""}<time>${time(h.at)}</time></div><div class="muted"><code>${esc(h.who)}</code>${h.by ? " · " + esc(h.by) : ""} · ${esc(h.p)}</div></li>`).join("") || '<li class="empty">Requests that got a no show up here.</li>';
   fit();
 }
 function take(h) {

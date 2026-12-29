@@ -52,16 +52,16 @@
     </section>
     <section class="block grow">
       <div class="head"><h2>Services</h2><small>last 24 hours</small></div>
-      <div class="clip"><table><thead><tr><th>service</th><th></th><th>requests</th><th>usual time</th></tr></thead><tbody id="services"></tbody></table></div>
-      <div class="legend" style="padding-top:10px" data-only="internet"><span><span class="dot"></span>works</span><span><span class="dot is-bad"></span>down</span><span><span class="dot is-none"></span>not checked</span></div>
+      <div class="clip"><table><thead><tr><th>service</th><th></th><th>requests</th><th><span class="long">usual </span>time</th></tr></thead><tbody id="services"></tbody></table></div>
+      <div class="legend states" data-only="internet"><span><span class="dot"></span>works</span><span><span class="dot is-bad"></span>down</span><span><span class="dot is-none"></span>not checked</span></div>
     </section>
   </div>
   <div class="col">
     <section class="block map grow"><canvas id="map" role="img" aria-label="Lines from everyone who sends requests to the services"></canvas>
-      <div class="map-head"><div><div class="head" style="margin-bottom:0"><h2>Traffic</h2></div></div>
+      <div class="map-head"><h2>Traffic</h2>
       <div class="choice" role="radiogroup" aria-label="Map" data-only="internet"><label><input type="radio" name="zoom" value="world" checked><span>world</span></label><label><input type="radio" name="zoom" value="europe"><span>europe</span></label></div></div>
-      <div class="map-foot"><div class="legend"><span><i class="ring" style="--c:var(--secondary)"></i>request comes in</span><span><i style="--c:var(--green)"></i>answer goes out, larger is more data</span><span><i style="--c:var(--peach)"></i>refused or not found</span><span class="credit" data-only="internet"><a href="https://db-ip.com">IP Geolocation by DB-IP</a></span></div>
-      <div class="lands" id="lands" data-only="internet"></div></div>
+      <div class="map-foot"><div class="lands" id="lands" data-only="internet"></div>
+      <div class="legend"><span><i class="ring" style="--c:var(--secondary)"></i>request</span><span><i style="--c:var(--green)"></i>answer, larger is more data</span><span><i style="--c:var(--peach)"></i>refused</span><span class="credit" data-only="internet"><a href="https://db-ip.com">IP Geolocation by DB-IP</a></span></div></div>
     </section>
     <section class="block log">
       <div class="head"><h2>Latest requests</h2><small>without monitoring</small></div>
