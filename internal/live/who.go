@@ -68,6 +68,7 @@ type who struct {
 	place  func(netip.Addr) traffic.Place
 	owners *maxminddb.Reader // may be nil
 	owner  func(netip.Addr) string
+	number func(netip.Addr) uint // of the network that an address belongs to, or 0
 	lookup func(context.Context, string) ([]string, error)
 
 	mu    sync.Mutex
@@ -88,7 +89,36 @@ func (w *who) given(a netip.Addr) string {
 	return ""
 }
 
+// visitor is how someone on the internet is called, and what ipinfo.io calls the page about that address or network.
+func (w *who) visitor(a netip.Addr) (name, page string) {
+	for _, n := range w.names {
+		switch {
+		case !n.net.Contains(a):
+			continue
+		case n.net.IsSingleIP():
+			return a.String() + " (" + n.name + ")", a.String()
+		}
+		if nr := w.number(a); nr > 0 {
+			return n.name, fmt.Sprintf("AS%d/%s", nr, n.net)
+		}
+		return n.name, a.String()
+	}
+	return a.String(), a.String()
+}
+
 func nobody(netip.Addr) string { return "" }
+
+func nothing(netip.Addr) uint { return 0 }
+
+func (w *who) findNumber(a netip.Addr) uint {
+	var r struct {
+		Number uint `maxminddb:"autonomous_system_number"`
+	}
+	if err := w.owners.Lookup(a).Decode(&r); err != nil {
+		return 0
+	}
+	return r.Number
+}
 
 // findOwner is the company that an address belongs to, such as a provider or a hoster.
 func (w *who) findOwner(a netip.Addr) string {

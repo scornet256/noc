@@ -32,27 +32,27 @@ type demoService struct {
 }
 
 var demoServices = []demoService{
-	{"git", "forge01", []string{"/simon/design", "/golang/noc/src/branch/main", "/explore/repos"}, 40, 60e3, 60},
-	{"chat", "chat01", []string{"/api/v4/users/status/ids", "/api/v4/channels"}, 25, 900, 12},
-	{"files", "files01", []string{"/remote.php/dav/files", "/apps/files"}, 8, 400e3, 70},
-	{"photos", "photos01", []string{"/api/assets/thumbnail", "/photos"}, 8, 900e3, 40},
-	{"music", "media01", []string{"/api/items/cover", "/api/session"}, 6, 2e6, 30},
-	{"films", "media01", []string{"/Videos/stream", "/Items"}, 5, 6e6, 25},
-	{"vault", "vault01", []string{"/api/sync", "/identity/connect/token"}, 4, 9e3, 15},
-	{"pacer", "pacer01", []string{"/runs", "/api/sync"}, 3, 20e3, 8},
-	{"home", "ha01", []string{"/api/states", "/lovelace"}, 3, 12e3, 6},
+	{"shop", "web01", []string{"/products", "/products/42", "/cart"}, 40, 60e3, 60},
+	{"api", "api01", []string{"/v1/orders", "/v1/customers", "/v1/stock"}, 25, 900, 12},
+	{"downloads", "files01", []string{"/manual.pdf", "/catalogue.zip"}, 8, 400e3, 70},
+	{"images", "cdn01", []string{"/large/1024.webp", "/small/128.webp"}, 8, 900e3, 40},
+	{"blog", "web02", []string{"/", "/posts/hello-world"}, 6, 90e3, 30},
+	{"video", "cdn01", []string{"/intro.mp4", "/tour.mp4"}, 5, 6e6, 25},
+	{"login", "auth01", []string{"/token", "/session"}, 4, 9e3, 15},
+	{"docs", "web02", []string{"/start", "/faq"}, 3, 20e3, 8},
+	{"status", "web02", []string{"/", "/history"}, 3, 12e3, 6},
 }
 
 var demoScan = []string{"/.env", "/wp-login.php", "/config.json", "/.git/config", "/admin", "/openapi.json", "/backup.zip"}
 
 var demoServers = []struct{ name, addr string }{
 	{"backup01", "10.0.10.21"}, {"runner01", "10.0.10.22"}, {"node01", "10.0.10.31"}, {"node02", "10.0.10.32"},
-	{"node03", "10.0.10.33"}, {"nas01", "10.0.10.40"},
+	{"node03", "10.0.10.33"}, {"db01", "10.0.10.40"},
 }
 
 // NewDemo is a wallboard with made-up traffic. It connects to nothing.
 func NewDemo(log *slog.Logger) (*Live, error) {
-	names := []string{"198.51.100.1=crawler", "198.51.100.2=phone"}
+	names := []string{"198.51.100.0/31=crawler", "198.51.100.2=office"}
 	for _, s := range demoServers {
 		names = append(names, s.addr+"="+s.name)
 	}
@@ -121,7 +121,7 @@ func (d *demo) second(at time.Time) []loki.Line {
 			status = 404
 		case n < 3:
 			status = 403
-		case n < 4 && s.name == "git":
+		case n < 4 && s.name == "api":
 			status = 429
 		case n < 20:
 			method = "POST"

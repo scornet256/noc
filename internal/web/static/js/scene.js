@@ -9,7 +9,9 @@ export class Scene {
   constructor(canvas, about, shapes) {
     Object.assign(this, { cv: canvas, g: canvas.getContext("2d"), about, shapes, back: document.createElement("canvas") });
     Object.assign(this, { view: "internet", zoom: "world", balls: [], pulse: 0, spots: [], left: [], right: [], col: {} });
-    new ResizeObserver(() => this.layout()).observe(canvas);
+    const size = new ResizeObserver(() => this.layout()), tile = canvas.parentElement;
+    this.over = tile.querySelector(".map-head"); this.under = tile.querySelector(".map-foot");
+    for (const e of [canvas, this.over, this.under]) size.observe(e);
     new MutationObserver(() => this.layout()).observe(document.documentElement, { attributeFilter: ["data-palette"] });
     this.layout();
     const loop = (ts) => { this.draw(ts); requestAnimationFrame(loop); };
@@ -36,7 +38,7 @@ export class Scene {
     for (const c of [this.cv, this.back]) { c.width = this.W * dpr; c.height = this.H * dpr; }
     for (const n of ["crust", "base", "surface0", "surface1", "text", "subtext0", "primary", "secondary", "green", "peach"]) this.col[n] = css.getPropertyValue("--" + n).trim();
     const { W, H } = this, world = this.zoom === "world", b = this.back.getContext("2d");
-    if (world) { this.K = Math.max(W / 345, H / 215); this.X = 8; this.Y = 24; } else { this.K = Math.max(W / 62, H / 44); this.X = 10; this.Y = merc(50.5); }
+    if (world) { this.K = Math.max(W / 345, H / 215); this.X = 8; this.Y = 24; } else this.europe();
     b.setTransform(dpr, 0, 0, dpr, 0, 0);
     b.fillStyle = this.col.crust; b.fillRect(0, 0, W, H);
     if (this.view !== "internet") return;
@@ -48,6 +50,14 @@ export class Scene {
       for (let i = 0; i < r.length; i += 2) b.lineTo(...this.at(r[i], r[i + 1]));
       b.closePath(); b.globalAlpha = light ? 0.2 : 1; b.fill(); b.globalAlpha = 1; b.stroke();
     }
+  }
+
+  // Europe from Crete to Helsinki, in the part of the tile that the title and the countries leave free
+  europe() {
+    const top = this.over.offsetTop + this.over.offsetHeight, end = this.under.offsetHeight ? this.under.offsetTop : this.H;
+    const south = merc(34.5), north = merc(62);
+    this.K = Math.min(this.W / 46, Math.max(end - top, 120) / (north - south));
+    this.X = 11; this.Y = (south + north) / 2 + ((top + end) / 2 - this.H / 2) / this.K;
   }
 
   at(lo, la) { return [(lo - this.X) * this.K + this.W / 2, this.H / 2 - (merc(la) - this.Y) * this.K]; }

@@ -189,3 +189,25 @@ func TestOwner(t *testing.T) {
 		t.Errorf("got %+v", got)
 	}
 }
+
+// One address keeps its address beside its name, a network has only a name.
+func TestVisitor(t *testing.T) {
+	names, err := parseNames("198.51.100.7=home,2001:db8::/32=crawler")
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := &who{names: names, number: func(netip.Addr) uint { return 64496 }}
+	for addr, want := range map[string][2]string{
+		"198.51.100.7": {"198.51.100.7 (home)", "198.51.100.7"},
+		"198.51.100.8": {"198.51.100.8", "198.51.100.8"},
+		"2001:db8::1":  {"crawler", "AS64496/2001:db8::/32"},
+	} {
+		if name, page := w.visitor(netip.MustParseAddr(addr)); name != want[0] || page != want[1] {
+			t.Errorf("%s: %q %q", addr, name, page)
+		}
+	}
+	w.number = nothing
+	if _, page := w.visitor(netip.MustParseAddr("2001:db8::1")); page != "2001:db8::1" {
+		t.Errorf("without a number: %q", page)
+	}
+}

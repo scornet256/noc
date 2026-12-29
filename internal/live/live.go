@@ -54,6 +54,7 @@ type Hit struct {
 	At      int64   `json:"at"`
 	Client  string  `json:"who"`
 	Owner   string  `json:"by,omitempty"`
+	Page    string  `json:"ip,omitempty"` // about the visitor, on ipinfo.io
 	Country string  `json:"cc,omitempty"`
 	Lat     float32 `json:"la,omitempty"`
 	Lon     float32 `json:"lo,omitempty"`
@@ -130,7 +131,7 @@ func New(cfg Config, log *slog.Logger) (*Live, error) {
 		return nil, fmt.Errorf("ignore: %w", err)
 	}
 	l := &Live{cfg: cfg, logs: loki.New(cfg.Loki), ignore: ignore, log: log,
-		who:      &who{names: names, place: nowhere, owner: nobody, lookup: resolver(cfg.DNS), hosts: map[netip.Addr]host{}},
+		who:      &who{names: names, place: nowhere, owner: nobody, number: nothing, lookup: resolver(cfg.DNS), hosts: map[netip.Addr]host{}},
 		days:     map[string]*traffic.Day{Internet: traffic.NewDay(), LAN: traffic.NewDay()},
 		watchers: map[chan []byte]struct{}{}, up: map[string]bool{}, refused: map[string][]Hit{}, passed: map[string][]time.Time{}}
 	if cfg.Router != "" {
@@ -148,7 +149,7 @@ func New(cfg Config, log *slog.Logger) (*Live, error) {
 		if l.who.owners, err = maxminddb.Open(cfg.Owners); err != nil {
 			return nil, fmt.Errorf("owners: %w", err)
 		}
-		l.who.owner = l.who.findOwner
+		l.who.owner, l.who.number = l.who.findOwner, l.who.findNumber
 	}
 	if l.query, err = query(cfg.App, cfg.Hide, ignore); err != nil {
 		return nil, err
@@ -291,8 +292,8 @@ func (l *Live) show(ctx context.Context, r traffic.Request, name string, fly boo
 	}
 	view, c := Internet, traffic.Client{Name: name}
 	if r.Host == l.cfg.Edge {
-		if c.Name = l.who.given(r.Addr); c.Name == "" {
-			c.Name, c.Owner = r.Addr.String(), l.who.owner(r.Addr)
+		if c.Name, c.Page = l.who.visitor(r.Addr); c.Name == r.Addr.String() {
+			c.Owner = l.who.owner(r.Addr)
 		}
 		c.Place = l.who.place(r.Addr)
 	} else {
@@ -300,12 +301,15 @@ func (l *Live) show(ctx context.Context, r traffic.Request, name string, fly boo
 		if c.Name == "" {
 			c.Name = l.inside(ctx, r)
 		}
+		if c.Name == r.Addr.String() && !r.Addr.IsPrivate() {
+			c.Page = c.Name
+		}
 	}
 	l.days[view].Add(r, c)
 	if !fly && !r.Refused() {
 		return
 	}
-	h := Hit{View: view, At: r.Time.Unix(), Client: c.Name, Owner: c.Owner, Country: c.Country, Lat: c.Lat, Lon: c.Lon,
+	h := Hit{View: view, At: r.Time.Unix(), Client: c.Name, Owner: c.Owner, Page: c.Page, Country: c.Country, Lat: c.Lat, Lon: c.Lon,
 		Service: r.Service, Host: r.Host, Method: r.Method, Path: r.ShortPath(), Status: r.Status, Bytes: r.Bytes,
 		Took: r.Took.Milliseconds()}
 	l.mu.Lock()

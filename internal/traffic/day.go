@@ -50,6 +50,7 @@ type Place struct {
 type Client struct {
 	Name  string
 	Owner string // of the address, when it has no name of its own
+	Page  string // about the address or its network, on ipinfo.io
 	Place
 }
 
@@ -64,7 +65,7 @@ type Day struct {
 
 // about is what does not change about a client.
 type about struct {
-	country, owner string
+	country, owner, page string
 }
 
 type moment struct {
@@ -145,11 +146,11 @@ func (d *Day) Add(r Request, c Client) {
 		s.took[step(r.Took)]++
 	}
 	add(h.clients, c.Name, r.Bytes)
-	if c.Country != "" || c.Owner != "" {
+	if c.Country != "" || c.Owner != "" || c.Page != "" {
 		if len(d.who) > 2*mostKeys {
 			clear(d.who)
 		}
-		d.who[c.Name] = about{c.Country, c.Owner}
+		d.who[c.Name] = about{c.Country, c.Owner, c.Page}
 	}
 	if c.Country != "" {
 		add(h.countries, c.Country, r.Bytes)
@@ -177,6 +178,7 @@ type Row struct {
 	Name    string  `json:"name"`
 	Country string  `json:"cc,omitempty"`
 	Owner   string  `json:"by,omitempty"`
+	Page    string  `json:"ip,omitempty"`
 	N       int64   `json:"n"`
 	Bytes   int64   `json:"bytes"`
 	Median  int64   `json:"ms,omitempty"`
@@ -219,7 +221,7 @@ func top(m map[string]*count, most int, more func(string) about) []Row {
 	rows = sorted(rows, most)
 	for i := range rows {
 		a := more(rows[i].Name)
-		rows[i].Country, rows[i].Owner = a.country, a.owner
+		rows[i].Country, rows[i].Owner, rows[i].Page = a.country, a.owner, a.page
 	}
 	return rows
 }

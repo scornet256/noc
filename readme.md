@@ -9,6 +9,10 @@ that flies in, and its answer flies out again.
 This scratches my own itch. It is made for my network and my taste, and I have no plans to make it easy to host or to
 rebrand for others. The code is open to read and to borrow from, but do not expect support, or settings for another setup.
 
+A public copy with made-up traffic runs at [noc.simoncor.net](https://noc.simoncor.net). Development happens at
+[git.simoncor.net/golang/noc](https://git.simoncor.net/golang/noc). The
+[repository on GitHub](https://github.com/scornet256/noc) is a mirror of it.
+
 It is for looking at, not for bookkeeping. It keeps the last 24 hours in memory, reads them from Loki again after a
 restart, and goes on from now when it missed something.
 
@@ -32,7 +36,6 @@ There is no login, so keep it inside your network: it shows addresses and paths.
 | -------------- | ----------------------- | ------------------------------------------------------------------------- |
 | `NOC_LISTEN`   | `:8080`                 | Address to listen on                                                      |
 | `NOC_NAME`     | `noc`                   | Title of the page                                                         |
-| `NOC_DETAILS`  |                         | Address behind the button "details", such as that of Zabbix or Grafana    |
 | `NOC_LOKI`     | `http://localhost:3100` | Address of Loki                                                           |
 | `NOC_APP`      | `traefik-access`        | The `app` label of the access logs                                        |
 | `NOC_EDGE`     | `vps`                   | The `instance` label, up to the first dot, of the machine on the internet |

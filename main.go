@@ -104,10 +104,6 @@ func serve(ctx context.Context, demo bool) error {
 	if err != nil {
 		return err
 	}
-	details := env("NOC_DETAILS", "")
-	if details != "" && !strings.HasPrefix(details, "https://") && !strings.HasPrefix(details, "http://") {
-		return errors.New("NOC_DETAILS is an address that starts with https:// or http://")
-	}
 	var l *live.Live
 	if demo {
 		l, err = live.NewDemo(slog.Default())
@@ -118,7 +114,7 @@ func serve(ctx context.Context, demo bool) error {
 		return err
 	}
 	handler, err := web.New(l, web.Page{Name: env("NOC_NAME", "noc"), Hub: env("NOC_HUB_NAME", "vps in Amsterdam"),
-		Lat: lat, Lon: lon, Demo: demo, Details: details, Version: version})
+		Lat: lat, Lon: lon, Demo: demo, Version: version})
 	if err != nil {
 		return err
 	}
