@@ -45,12 +45,15 @@ There is no login, so keep it inside your network: it shows addresses and paths.
 | `NOC_NAMES`    |                         | Names, such as `192.0.2.1=home,2001:db8::/32=crawler`                     |
 | `NOC_GEO`      |                         | Database for the map, see below                                           |
 | `NOC_OWNERS`   |                         | Database for the owners of addresses, see below                           |
-| `NOC_METRICS`  |                         | VictoriaMetrics or Prometheus with `probe_success{location="external"}`   |
+| `NOC_METRICS`  |                         | VictoriaMetrics or Prometheus with `probe_success`, see below             |
 | `NOC_DNS`      | that of the system      | DNS server for the names of machines, such as `192.0.2.53:53`             |
 
 The map needs [DB-IP City Lite](https://db-ip.com/db/download/ip-to-city-lite) as an `.mmdb` file, and
 the owners [DB-IP ASN Lite](https://db-ip.com/db/download/ip-to-asn-lite). Both come out every month. Addresses are
 looked up on the machine itself, and never sent anywhere.
+
+Checks count for the service named after the first part of the address. One with `location="external"` goes before the
+others; those are for services that refuse everyone from outside.
 
 ## Good to know
 

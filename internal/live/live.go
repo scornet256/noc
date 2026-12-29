@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/netip"
 	"net/url"
@@ -419,7 +420,7 @@ func (l *Live) setFilling(on bool) {
 	l.filling = on
 }
 
-// check asks which services work, seen from outside.
+// check asks which services work, seen from outside where that is checked, and else from inside.
 func (l *Live) check(ctx context.Context) {
 	if l.cfg.Metrics == "" {
 		return
@@ -444,7 +445,7 @@ func (l *Live) check(ctx context.Context) {
 }
 
 func checks(ctx context.Context, client *http.Client, base string) (map[string]bool, error) {
-	q := url.Values{"query": {`probe_success{location="external"}`}}
+	q := url.Values{"query": {"probe_success"}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(base, "/")+"/api/v1/query?"+q.Encode(), nil)
 	if err != nil {
 		return nil, err
@@ -465,7 +466,7 @@ func checks(ctx context.Context, client *http.Client, base string) (map[string]b
 	if err := json.NewDecoder(res.Body).Decode(&a); err != nil {
 		return nil, fmt.Errorf("checks: %s: %w", res.Status, err)
 	}
-	up := map[string]bool{}
+	outside, up := map[string]bool{}, map[string]bool{}
 	for _, r := range a.Data.Result {
 		u, err := url.Parse(r.Metric["instance"])
 		if err != nil || u.Host == "" {
@@ -473,9 +474,15 @@ func checks(ctx context.Context, client *http.Client, base string) (map[string]b
 		}
 		// The routes on the edge are named after the first part of the address.
 		name, _, _ := strings.Cut(u.Hostname(), ".")
-		was, seen := up[name]
-		up[name] = r.Value[1] == "1" && (!seen || was)
+		to := up
+		if r.Metric["location"] == "external" {
+			to = outside
+		}
+		was, seen := to[name]
+		to[name] = r.Value[1] == "1" && (!seen || was)
 	}
+	// Some services refuse everyone from outside, so for those the check from inside counts.
+	maps.Copy(up, outside)
 	return up, nil
 }
 

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
@@ -123,11 +124,18 @@ func TestFill(t *testing.T) {
 func TestChecks(t *testing.T) {
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprint(w, `{"data":{"result":[{"metric":{"instance":"https://git.example.com"},"value":[1,"1"]},
-			{"metric":{"instance":"https://files.example.com/x"},"value":[1,"0"]}]}}`)
+			{"metric":{"instance":"https://files.example.com/x"},"value":[1,"0"]},
+			{"metric":{"instance":"https://chat.example.com","location":"internal"},"value":[1,"1"]},
+			{"metric":{"instance":"https://chat.example.com","location":"external"},"value":[1,"0"]},
+			{"metric":{"instance":"https://ci.example.com","location":"internal"},"value":[1,"1"]},
+			{"metric":{"instance":"https://photos.example.com","location":"external"},"value":[1,"1"]},
+			{"metric":{"instance":"https://photos.example.com","location":"internal"},"value":[1,"0"]},
+			{"metric":{"instance":"192.0.2.1:53","location":"internal"},"value":[1,"1"]}]}}`)
 	}))
 	defer s.Close()
 	up, err := checks(t.Context(), s.Client(), s.URL)
-	if err != nil || !up["git"] || up["files"] || len(up) != 2 {
+	want := map[string]bool{"git": true, "files": false, "chat": false, "ci": true, "photos": true}
+	if err != nil || !maps.Equal(up, want) {
 		t.Errorf("got %v %v", up, err)
 	}
 }
