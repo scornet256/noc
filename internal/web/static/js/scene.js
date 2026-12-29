@@ -60,7 +60,7 @@ export class Scene {
   // from someone to a service; what is not in the lists has a row of its own at the end
   wire(client, service) {
     const narrow = this.W < 620, l = narrow ? 120 : Math.max(190, this.W * 0.22), r = this.W - l;
-    const top = 58, end = this.H - 76;
+    const top = 58, end = this.H - 20;
     const y = (list, name) => { const i = list.findIndex((x) => x.name === name), n = list.length + 1; return top + (end - top) * ((i < 0 ? n - 1 : i) + 0.5) / n; };
     const a = [l, y(this.left, client)], h = [r, y(this.right, service)];
     return [a, [l + (r - l) * 0.45, a[1]], [l + (r - l) * 0.55, h[1]], h];

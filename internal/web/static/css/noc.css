@@ -18,6 +18,13 @@ html { scrollbar-gutter: auto; }
 h2 { margin: 0; font-size: 17px; line-height: 1.35; white-space: nowrap; }
 .head small, .muted { font-size: 13px; color: var(--subtext0); }
 .num { font-family: var(--mono); font-size: 13px; text-align: right; white-space: nowrap; }
+.title { display: flex; align-items: center; gap: 8px; }
+.help { position: relative; display: flex; }
+.help button { width: 18px; height: 18px; padding: 0; font: 700 12px/18px var(--sans); color: var(--subtext1); background: var(--surface0); border: 0; border-radius: 50%; cursor: help; }
+.help:is(:hover, :focus-within) button { color: var(--text); background: var(--surface1); }
+.help-text { position: absolute; z-index: 5; top: 100%; left: -8px; padding-top: 6px; visibility: hidden; }
+.help:is(:hover, :focus-within) .help-text { visibility: visible; }
+.help .legend { padding: 9px 13px; white-space: nowrap; background: var(--base); border: 1px solid var(--surface1); border-radius: 6px; box-shadow: 0 8px 20px -6px rgb(0 0 0 / 0.6); }
 .clip { flex: 1; min-height: 0; overflow: hidden; }
 
 .big { display: flex; align-items: baseline; gap: 10px; font-size: 76px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
@@ -45,9 +52,10 @@ td:first-child { padding: 0; }
 .map-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 46px; padding: 8px 20px 0; }
 .map canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .map > :not(canvas) { position: relative; z-index: 1; }
+.map > .map-head { z-index: 2; }
 .map-head .choice { font-size: 14px; background: var(--base); border: 1px solid var(--surface0); }
 .map-head .choice span { padding: 3px 14px; }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: var(--subtext1); }
+.legend { display: grid; gap: 6px; font-size: 13px; color: var(--subtext1); }
 .legend span { display: inline-flex; align-items: center; gap: 7px; }
 .legend i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
 .legend .ring { background: none; border: 2.5px solid var(--c); }
@@ -93,14 +101,14 @@ td:first-child { padding: 0; }
 @media (min-width: 1241px) and (max-height: 800px) {
   .wall .block:not(.map) { padding: 12px 18px; } .map-head { min-height: 42px; padding: 4px 18px 0; } .head { margin-bottom: 6px; }
   .big { font-size: 40px; } .big small { font-size: 17px; } .sub { margin: 2px 0 8px; } .bars { height: 34px; }
-  .inset { padding: 4px 9px; } td { height: 28px; } .states { display: none; } .log { height: 158px; }
+  .inset { padding: 4px 9px; } td { height: 28px; } .log { height: 158px; }
 }
 @media (max-width: 1240px) {
   .noc { height: auto; } .wall { grid-template-columns: minmax(0, 1fr); } .col:nth-child(2) { order: -1; }
   .grow { flex: none; } .map { height: 620px; }
 }
 @media (max-width: 760px) {
-  .where .muted, .legend span:not(.credit) { display: none; } .lands { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .where .muted { display: none; } .lands { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .map-head { flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 16px; } .map { height: 560px; } .titlebar .where, .clock { display: none; } .lands div { font-size: 13px; } .who td:nth-child(2), .who th:nth-child(2) { display: none; }
   .who td { height: 42px; } .who td:first-child { width: 60%; max-width: 0; } .under { display: block; }
   .lines div { grid-template-columns: 70px 24px 1fr 40px 70px; } .lines .c, .lines .p, .lines .ms { display: none; }
@@ -111,9 +119,6 @@ td:first-child { padding: 0; }
 .tab[aria-pressed="true"] { color: var(--crust); background: var(--primary); }
 .credit { font-size: 13px; color: var(--subtext0); }
 .no-lan [data-only="lan"], .is-lan [data-only="internet"] { display: none !important; }
-.legend { justify-content: flex-start; }
-.states { padding-top: 10px; }
-.map-foot .legend .credit { margin-left: auto; }
 .empty { color: var(--subtext0); }
 .p { min-width: 0; }
 .titlebar .ref { align-self: center; margin-left: 8px; }

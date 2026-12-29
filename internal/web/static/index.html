@@ -51,17 +51,15 @@
       <div class="insets" style="margin-top:14px"><div class="inset">requests<b id="total"></b></div><div class="inset">sent<b id="sent"></b></div><div class="inset">visitors<b id="uniq"></b></div></div>
     </section>
     <section class="block grow">
-      <div class="head"><h2>Services</h2><small>last 24 hours</small></div>
+      <div class="head"><div class="title"><h2>Services</h2><span class="help" data-only="internet"><button type="button" aria-label="What the dots mean">?</button><span class="help-text"><span class="legend"><span><span class="dot"></span>works</span><span><span class="dot is-bad"></span>down</span><span><span class="dot is-none"></span>not checked</span></span></span></span></div><small>last 24 hours</small></div>
       <div class="clip"><table><thead><tr><th>service</th><th></th><th>requests</th><th><span class="long">usual </span>time</th></tr></thead><tbody id="services"></tbody></table></div>
-      <div class="legend states" data-only="internet"><span><span class="dot"></span>works</span><span><span class="dot is-bad"></span>down</span><span><span class="dot is-none"></span>not checked</span></div>
     </section>
   </div>
   <div class="col">
     <section class="block map grow"><canvas id="map" role="img" aria-label="Lines from everyone who sends requests to the services"></canvas>
-      <div class="map-head"><h2>Traffic</h2>
+      <div class="map-head"><div class="title"><h2>Traffic</h2><span class="help"><button type="button" aria-label="What the balls mean">?</button><span class="help-text"><span class="legend"><span><i class="ring" style="--c:var(--secondary)"></i>request</span><span><i style="--c:var(--green)"></i>answer, larger is more data</span><span><i style="--c:var(--peach)"></i>refused</span><span class="credit" data-only="internet"><a href="https://db-ip.com">IP Geolocation by DB-IP</a></span></span></span></span></div>
       <div class="choice" role="radiogroup" aria-label="Map" data-only="internet"><label><input type="radio" name="zoom" value="world" checked><span>world</span></label><label><input type="radio" name="zoom" value="europe"><span>europe</span></label></div></div>
-      <div class="map-foot"><div class="lands" id="lands" data-only="internet"></div>
-      <div class="legend"><span><i class="ring" style="--c:var(--secondary)"></i>request</span><span><i style="--c:var(--green)"></i>answer, larger is more data</span><span><i style="--c:var(--peach)"></i>refused</span><span class="credit" data-only="internet"><a href="https://db-ip.com">IP Geolocation by DB-IP</a></span></div></div>
+      <div class="map-foot" data-only="internet"><div class="lands" id="lands"></div></div>
     </section>
     <section class="block log">
       <div class="head"><h2>Latest requests</h2><small>without monitoring</small></div>

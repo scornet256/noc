@@ -43,7 +43,7 @@ function tiles() {
 function lines() {
   const room = Math.max(1, Math.floor($("#log").parentNode.clientHeight / 24));
   $("#log").innerHTML = hits[view].slice(-room).map((h) => `<div><span class="t">${time(h.at)}</span><span>${flag(h.cc)}</span><span class="c"${h.by ? ` data-tip="${esc(h.by)}"` : ""}>${esc(h.who)}</span><span>${esc(h.s || "unknown")}</span><span class="p t">${esc(h.m)} ${esc(h.p)}</span><span class="r ${bad(h.c) ? "warn" : "ok"}">${h.c || "cut"}</span><span class="r">${size(h.b)}</span><span class="r ms t">${took(h.ms)}</span></div>`).join("");
-  $("#refused").innerHTML = no[view].slice(0, 14).map((h) => `<li class="commit" style="--c:var(--peach)"><div class="commit-head"><span class="hash">${h.c || "cut"}</span><span class="subject">${flag(h.cc)} ${what(h)}</span>${h.times > 1 ? `<span class="ref ref-notice">${h.times} times</span>` : ""}<time>${time(h.at)}</time></div><div class="muted"><code>${esc(h.who)}</code>${h.by ? " · " + esc(h.by) : ""} · ${esc(h.p)}</div></li>`).join("") || '<li class="empty">Requests that got a no show up here.</li>';
+  $("#refused").innerHTML = no[view].slice(0, 14).map((h) => `<li class="commit" style="--c:var(--peach)"><div class="commit-head"><span class="hash">${h.c || "cut"}</span><span class="subject">${flag(h.cc)} ${what(h)}</span>${h.times > 1 ? `<span class="ref ref-notice" title="${h.times} times">${h.times}×</span>` : ""}<time>${time(h.at)}</time></div><div class="muted"><code>${esc(h.who)}</code>${h.by ? " · " + esc(h.by) : ""} · ${esc(h.p)}</div></li>`).join("") || '<li class="empty">Requests that got a no show up here.</li>';
   fit();
 }
 function take(h) {
