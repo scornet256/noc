@@ -1,0 +1,148 @@
+package live
+
+import (
+	"context"
+	"fmt"
+	"net"
+	"net/netip"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/oschwald/maxminddb-golang/v2"
+
+	"git.simoncor.net/golang/noc/internal/traffic"
+)
+
+type named struct {
+	net  netip.Prefix
+	name string
+}
+
+// ParseNet reads an address or a network.
+func ParseNet(s string) (netip.Prefix, error) {
+	if a, err := netip.ParseAddr(s); err == nil {
+		return netip.PrefixFrom(a, a.BitLen()), nil
+	}
+	return netip.ParsePrefix(s)
+}
+
+func parseNames(list string) ([]named, error) {
+	var out []named
+	for part := range strings.SplitSeq(list, ",") {
+		if part = strings.TrimSpace(part); part == "" {
+			continue
+		}
+		where, name, ok := strings.Cut(part, "=")
+		if !ok {
+			return nil, fmt.Errorf("%q is not address=name", part)
+		}
+		n, err := ParseNet(where)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, named{n, name})
+	}
+	return out, nil
+}
+
+func parseNets(list string) ([]netip.Prefix, error) {
+	var out []netip.Prefix
+	for part := range strings.SplitSeq(list, ",") {
+		if part = strings.TrimSpace(part); part == "" {
+			continue
+		}
+		n, err := ParseNet(part)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, n)
+	}
+	return out, nil
+}
+
+// who knows the names and places of addresses.
+type who struct {
+	names  []named
+	geo    *maxminddb.Reader
+	place  func(netip.Addr) traffic.Place
+	lookup func(context.Context, string) ([]string, error)
+
+	mu    sync.Mutex
+	hosts map[netip.Addr]host
+}
+
+type host struct {
+	name  string
+	until time.Time
+}
+
+func (w *who) given(a netip.Addr) string {
+	for _, n := range w.names {
+		if n.net.Contains(a) {
+			return n.name
+		}
+	}
+	return ""
+}
+
+func nowhere(netip.Addr) traffic.Place { return traffic.Place{} }
+
+func (w *who) find(a netip.Addr) traffic.Place {
+	var r struct {
+		Country struct {
+			Code string `maxminddb:"iso_code"`
+		} `maxminddb:"country"`
+		Location struct {
+			Lat float64 `maxminddb:"latitude"`
+			Lon float64 `maxminddb:"longitude"`
+		} `maxminddb:"location"`
+	}
+	if err := w.geo.Lookup(a).Decode(&r); err != nil || len(r.Country.Code) != 2 || r.Country.Code == "ZZ" {
+		return traffic.Place{}
+	}
+	round := func(f float64) float32 { return float32(int(f*10+sign(f)*0.5)) / 10 }
+	return traffic.Place{Country: r.Country.Code, Lat: round(r.Location.Lat), Lon: round(r.Location.Lon)}
+}
+
+func sign(f float64) float64 {
+	if f < 0 {
+		return -1
+	}
+	return 1
+}
+
+// host is the name that the network has for a machine, or its address.
+func (w *who) host(ctx context.Context, a netip.Addr) string {
+	w.mu.Lock()
+	h, ok := w.hosts[a]
+	w.mu.Unlock()
+	if ok && time.Now().Before(h.until) {
+		return h.name
+	}
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	h = host{a.String(), time.Now().Add(10 * time.Minute)}
+	if found, err := w.lookup(ctx, a.String()); err == nil && len(found) > 0 {
+		h.name, _, _ = strings.Cut(found[0], ".")
+		h.until = time.Now().Add(6 * time.Hour)
+	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if len(w.hosts) > 5000 {
+		clear(w.hosts)
+	}
+	w.hosts[a] = h
+	return h.name
+}
+
+func resolver(server string) func(context.Context, string) ([]string, error) {
+	if server == "" {
+		return net.DefaultResolver.LookupAddr
+	}
+	r := &net.Resolver{PreferGo: true, Dial: func(ctx context.Context, network, _ string) (net.Conn, error) {
+		var d net.Dialer
+		return d.DialContext(ctx, network, server)
+	}}
+	return r.LookupAddr
+}
