@@ -1,0 +1,165 @@
+package live
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"git.simoncor.net/golang/noc/internal/traffic"
+)
+
+func testLive(t *testing.T, base string) *Live {
+	t.Helper()
+	l, err := New(Config{Loki: base, App: "traefik-access", Edge: "vps", Router: "192.0.2.254", Outside: "home",
+		Ignore: "192.0.2.85", Hide: "ingest", Names: "2001:db8::/32=crawler"}, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.who.lookup = func(_ context.Context, a string) ([]string, error) {
+		if a == "10.0.0.5" {
+			return []string{"nas.example.com."}, nil
+		}
+		return nil, errors.New("no name")
+	}
+	return l
+}
+
+func entry(at time.Time, addr, path string) string {
+	return fmt.Sprintf(`%s - - [%s] "GET %s HTTP/2.0" 200 100 "-" "-" 1 "git@file" "http://x" 5ms`, addr,
+		at.Format("02/Jan/2006:15:04:05 -0700"), path)
+}
+
+func TestQuery(t *testing.T) {
+	l := testLive(t, "")
+	want := "{app=\"traefik-access\"} != `\"ingest@` !~ `^(192\\.0\\.2\\.85) `"
+	if l.query != want {
+		t.Errorf("got  %s\nwant %s", l.query, want)
+	}
+	if _, err := New(Config{App: `x"} or {a="b`}, slog.Default()); err == nil {
+		t.Error("took a label that is a query")
+	}
+}
+
+func names(rows []traffic.Row) string {
+	var out []string
+	for _, r := range rows {
+		out = append(out, fmt.Sprintf("%s %d", r.Name, r.N))
+	}
+	return strings.Join(out, ", ")
+}
+
+// The router hides who is behind it; what the edge logged as well came from the internet.
+func TestRouter(t *testing.T) {
+	l, ctx, now := testLive(t, ""), t.Context(), time.Now()
+	send := func(host, addr, path string) {
+		r, ok := traffic.Parse(host, entry(now, addr, path))
+		if !ok {
+			t.Fatal("not read")
+		}
+		l.take(ctx, r, now)
+	}
+	send("forge01", "192.0.2.254", "/from-outside")
+	send("forge01", "192.0.2.254", "/from-home")
+	send("vps", "2001:db8::1", "/from-outside")
+	send("forge01", "10.0.0.5", "/")
+	send("forge01", "192.0.2.85", "/")
+	l.release(ctx, now)
+	if got := names(l.days[LAN].Summary().Clients); got != "nas 1" {
+		t.Errorf("before the wait: %s", got)
+	}
+	l.release(ctx, now.Add(hold))
+	if got := names(l.days[LAN].Summary().Clients); got != "home 1, internet 1, nas 1" {
+		t.Errorf("lan: %s", got)
+	}
+	if got := names(l.days[Internet].Summary().Clients); got != "crawler 1" {
+		t.Errorf("internet: %s", got)
+	}
+	l.release(ctx, now.Add(time.Minute))
+	if len(l.passed) != 0 || len(l.waiting) != 0 {
+		t.Error("something stays behind")
+	}
+}
+
+func TestFill(t *testing.T) {
+	old := time.Now().Add(-2 * time.Hour)
+	asked := 0
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		asked++
+		if asked != 5 {
+			fmt.Fprint(w, `{"data":{"result":[]}}`)
+			return
+		}
+		ns := strconv.FormatInt(old.UnixNano(), 10)
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"result": []any{
+			map[string]any{"stream": map[string]string{"instance": "forge01.example.com"}, "values": [][2]string{
+				{ns, entry(old, "192.0.2.254", "/both")}, {ns, entry(old, "192.0.2.254", "/home")}}},
+			map[string]any{"stream": map[string]string{"instance": "vps"}, "values": [][2]string{
+				{ns, entry(old, "198.51.100.1", "/both")}}},
+		}}})
+	}))
+	defer s.Close()
+	l := testLive(t, s.URL)
+	l.fill(t.Context(), time.Now())
+	if asked != 48 {
+		t.Errorf("asked %d times", asked)
+	}
+	if got := names(l.days[LAN].Summary().Clients); got != "home 1, internet 1" {
+		t.Errorf("lan: %s", got)
+	}
+	if len(l.recent) != 0 {
+		t.Error("old requests fly over the map")
+	}
+}
+
+func TestChecks(t *testing.T) {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `{"data":{"result":[{"metric":{"instance":"https://git.example.com"},"value":[1,"1"]},
+			{"metric":{"instance":"https://files.example.com/x"},"value":[1,"0"]}]}}`)
+	}))
+	defer s.Close()
+	up, err := checks(t.Context(), s.Client(), s.URL)
+	if err != nil || !up["git"] || up["files"] || len(up) != 2 {
+		t.Errorf("got %v %v", up, err)
+	}
+}
+
+func TestThin(t *testing.T) {
+	if n := len(thin(make([]Hit, 500))); n != mostHits {
+		t.Errorf("%d", n)
+	}
+}
+
+func TestWatch(t *testing.T) {
+	l := testLive(t, "")
+	first, _, stop, err := l.Watch()
+	if err != nil || !strings.Contains(string(first), `"internet":{`) {
+		t.Fatalf("%s %v", first, err)
+	}
+	stop()
+	if len(l.watchers) != 0 {
+		t.Error("still watching")
+	}
+}
+
+func TestDemo(t *testing.T) {
+	l, err := NewDemo(slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.fill(t.Context(), time.Now())
+	internet, lan := l.days[Internet].Summary(), l.days[LAN].Summary()
+	if internet.Total < 10000 || lan.Total < 10000 || len(internet.Spots) < 15 || len(internet.Services) != len(demoServices) {
+		t.Errorf("internet %d, lan %d, %d places, %d services", internet.Total, lan.Total, len(internet.Spots), len(internet.Services))
+	}
+	if got := names(lan.Clients); !strings.Contains(got, "internet") || !strings.Contains(got, "home and NetBird") {
+		t.Errorf("lan: %s", got)
+	}
+}

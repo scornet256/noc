@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" data-palette="noctalia">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0d14">
+<title>noc</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/palettes.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/noc.css">
+<script src="js/palette.js"></script>
+<script src="js/noc.js" type="module"></script>
+</head>
+<body class="no-lan">
+<div class="desk noc">
+<header class="titlebar">
+  <nav class="tabs" aria-label="Traffic"><button class="tab" type="button" data-view="internet" aria-pressed="true">internet</button><button class="tab" type="button" data-view="lan" aria-pressed="false">lan</button><span class="ref ref-notice" id="demo" title="This traffic is made up" hidden>demo</span></nav>
+  <div class="where" role="status"><span class="dot is-wait" id="state-dot"></span><strong id="state">connecting</strong></div>
+  <div class="bar-end"><button class="tool" id="full" type="button" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+<div class="palette">
+        <button class="palette-toggle" type="button" aria-expanded="false" aria-controls="palette-panel" aria-label="Colour palette"><span class="swatches" aria-hidden="true"><i></i><i></i><i></i></span><span class="palette-name">noctalia</span></button>
+        <div class="palette-panel" id="palette-panel" hidden>
+          <div class="palette-group" role="group" aria-label="dark">
+            <div class="palette-label" aria-hidden="true">dark</div>
+            <button class="palette-option" type="button" data-palette="macchiato" aria-pressed="false"><span class="palette-preview" aria-hidden="true"><i></i><i></i><i></i><i></i></span>macchiato</button>
+            <button class="palette-option" type="button" data-palette="midnight" aria-pressed="false"><span class="palette-preview" aria-hidden="true"><i></i><i></i><i></i><i></i></span>midnight</button>
+            <button class="palette-option" type="button" data-palette="mocha" aria-pressed="false"><span class="palette-preview" aria-hidden="true"><i></i><i></i><i></i><i></i></span>mocha</button>
+            <button class="palette-option" type="button" data-palette="noctalia" aria-pressed="false"><span class="palette-preview" aria-hidden="true"><i></i><i></i><i></i><i></i></span>noctalia</button>
+            <button class="palette-option" type="button" data-palette="nord" aria-pressed="false"><span class="palette-preview" aria-hidden="true"><i></i><i></i><i></i><i></i></span>nord</button>
+            <button class="palette-option" type="button" data-palette="tokyonight" aria-pressed="false"><span class="palette-preview" aria-hidden="true"><i></i><i></i><i></i><i></i></span>tokyonight</button>
+          </div>
+          <div class="palette-group" role="group" aria-label="light">
+            <div class="palette-label" aria-hidden="true">light</div>
+            <button class="palette-option" type="button" data-palette="dawn" aria-pressed="false"><span class="palette-preview" aria-hidden="true"><i></i><i></i><i></i><i></i></span>dawn</button>
+            <button class="palette-option" type="button" data-palette="gruvbox" aria-pressed="false"><span class="palette-preview" aria-hidden="true"><i></i><i></i><i></i><i></i></span>gruvbox</button>
+            <button class="palette-option" type="button" data-palette="latte" aria-pressed="false"><span class="palette-preview" aria-hidden="true"><i></i><i></i><i></i><i></i></span>latte</button>
+            <button class="palette-option" type="button" data-palette="noctalia-light" aria-pressed="false"><span class="palette-preview" aria-hidden="true"><i></i><i></i><i></i><i></i></span>noctalia-light</button>
+          </div>
+        </div>
+      </div>
+    <span class="clock" id="clock"></span></div>
+</header>
+<main class="wall">
+  <div class="col">
+    <section class="block"><div class="prompt" aria-hidden="true"><span class="p-user">guest</span>@<span class="p-host">noc</span>:<span class="p-path">~</span> $ <span class="p-cmd">pv<span class="flag"> -lr</span> access.log</span></div>
+      <div class="head"><h2>Requests</h2><small>last 24 hours</small></div>
+      <div class="big"><span id="rate">0</span><small>in the last minute</small></div>
+      <div class="sub" id="out"></div>
+      <div class="bars" id="bars"></div><div class="axis"><span>24 hours ago</span><span>now</span></div>
+      <div class="insets" style="margin-top:14px"><div class="inset">requests<b id="total"></b></div><div class="inset">sent<b id="sent"></b></div><div class="inset">visitors<b id="uniq"></b></div></div>
+    </section>
+    <section class="block grow"><div class="prompt" aria-hidden="true" data-only="internet"><span class="p-user">guest</span>@<span class="p-host">noc</span>:<span class="p-path">~</span> $ <span class="p-cmd">docker logs<span class="flag"> -f</span> blackbox</span></div><div class="prompt" aria-hidden="true" data-only="lan"><span class="p-user">guest</span>@<span class="p-host">noc</span>:<span class="p-path">~</span> $ <span class="p-cmd">docker logs<span class="flag"> -f</span> traefik</span></div>
+      <div class="head"><h2>Services</h2><small>last 24 hours</small></div>
+      <div class="clip"><table><thead><tr><th>service</th><th></th><th>requests</th><th>usual time</th></tr></thead><tbody id="services"></tbody></table></div>
+      <div class="legend" style="padding-top:10px" data-only="internet"><span><span class="dot"></span>works</span><span><span class="dot is-bad"></span>down</span><span><span class="dot is-none"></span>not checked</span></div>
+    </section>
+  </div>
+  <div class="col">
+    <section class="block map grow"><canvas id="map" role="img" aria-label="Lines from everyone who sends requests to the services"></canvas>
+      <div class="map-head"><div><div class="prompt" aria-hidden="true"><span class="p-user">guest</span>@<span class="p-host">noc</span>:<span class="p-path">~</span> $ <span class="p-cmd">ss<span class="flag"> -tn</span> state established</span></div><div class="head" style="margin-bottom:0"><h2>Traffic</h2></div></div>
+      <div class="choice" role="radiogroup" aria-label="Map" data-only="internet"><label><input type="radio" name="zoom" value="world" checked><span>world</span></label><label><input type="radio" name="zoom" value="europe"><span>europe</span></label></div></div>
+      <div class="map-foot"><div class="legend"><span><i class="ring" style="--c:var(--secondary)"></i>request comes in</span><span><i style="--c:var(--green)"></i>answer goes out, larger is more data</span><span><i style="--c:var(--peach)"></i>refused or not found</span><span class="credit" data-only="internet"><a href="https://db-ip.com">IP Geolocation by DB-IP</a></span></div>
+      <div class="lands" id="lands" data-only="internet"></div></div>
+    </section>
+    <section class="block log"><div class="prompt" aria-hidden="true"><span class="p-user">guest</span>@<span class="p-host">noc</span>:<span class="p-path">~</span> $ <span class="p-cmd">tail<span class="flag"> -f</span> access.log</span></div>
+      <div class="head"><h2>Latest requests</h2><small>without monitoring</small></div>
+      <div class="clip"><div class="lines" id="log"></div></div>
+    </section>
+  </div>
+  <div class="col">
+    <section class="block grow"><div class="prompt" aria-hidden="true"><span class="p-user">guest</span>@<span class="p-host">noc</span>:<span class="p-path">~</span> $ <span class="p-cmd">grep '" [45]' access.log</span></div>
+      <div class="head"><h2>Refused</h2><small>last 24 hours</small></div>
+      <div class="insets"><div class="inset">too fast<b id="tooFast"></b></div><div class="inset">not allowed<b id="noAccess"></b></div><div class="inset">not found<b id="notFound"></b></div></div>
+      <div class="clip"><ol class="gitlog" id="refused"></ol></div>
+    </section>
+    <section class="block grow"><div class="prompt" aria-hidden="true"><span class="p-user">guest</span>@<span class="p-host">noc</span>:<span class="p-path">~</span> $ <span class="p-cmd">awk '{print $1}' access.log | sort | uniq<span class="flag"> -c</span></span></div>
+      <div class="head"><h2>Busiest visitors</h2><small>last 24 hours</small></div>
+      <div class="clip"><table class="who"><thead><tr><th>visitor</th><th></th><th>requests</th><th>sent</th></tr></thead><tbody id="who"></tbody></table></div>
+    </section>
+  </div>
+</main>
+<div class="tip" id="tip" hidden></div>
+</div>
+</body>
+</html>
