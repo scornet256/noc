@@ -341,6 +341,7 @@ func (l *Live) refuse(h Hit) {
 	l.refused[h.View] = list[:min(len(list), 20)]
 }
 
+// Containers reach a service on their own machine with an address of Docker.
 var docker = netip.MustParsePrefix("172.16.0.0/12")
 
 func (l *Live) inside(ctx context.Context, r traffic.Request) string {
@@ -348,7 +349,7 @@ func (l *Live) inside(ctx context.Context, r traffic.Request) string {
 		return name
 	}
 	if r.Addr.IsLoopback() || docker.Contains(r.Addr) {
-		return r.Host + " itself"
+		return r.Host
 	}
 	if r.Addr.IsPrivate() {
 		return l.who.host(ctx, r.Addr)
