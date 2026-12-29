@@ -40,11 +40,13 @@ export class Scene {
     b.setTransform(dpr, 0, 0, dpr, 0, 0);
     b.fillStyle = this.col.crust; b.fillRect(0, 0, W, H);
     if (this.view !== "internet") return;
-    b.fillStyle = this.col.surface0; b.strokeStyle = this.col.crust; b.lineWidth = world ? 0.6 : 1;
+    // The greys of a light palette are too close to its sea, so there the land is a thin layer of the text colour.
+    const light = css.colorScheme === "light";
+    b.fillStyle = light ? this.col.text : this.col.surface0; b.strokeStyle = this.col.crust; b.lineWidth = world ? 0.6 : 1;
     for (const r of this.shapes) {
       b.beginPath();
       for (let i = 0; i < r.length; i += 2) b.lineTo(...this.at(r[i], r[i + 1]));
-      b.closePath(); b.fill(); b.stroke();
+      b.closePath(); b.globalAlpha = light ? 0.2 : 1; b.fill(); b.globalAlpha = 1; b.stroke();
     }
   }
 

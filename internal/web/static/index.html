@@ -15,9 +15,9 @@
 <body class="no-lan">
 <div class="desk noc">
 <header class="titlebar">
-  <nav class="tabs" aria-label="Traffic"><button class="tab" type="button" data-view="internet" aria-pressed="true">internet</button><button class="tab" type="button" data-view="lan" aria-pressed="false">lan</button><span class="ref ref-notice" id="demo" title="This traffic is made up" hidden>demo</span></nav>
+  <nav class="tabs" aria-label="Traffic"><button class="tab" type="button" data-view="internet" aria-pressed="true" aria-label="internet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c5 4.500 5 11.500 0 16M12 4c-5 4.500-5 11.500 0 16"/></svg><span>internet</span></button><button class="tab" type="button" data-view="lan" aria-pressed="false" aria-label="lan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>lan</span></button><span class="ref ref-notice" id="demo" title="This traffic is made up" hidden>demo</span></nav>
   <div class="where" role="status"><span class="dot is-wait" id="state-dot"></span><strong id="state">connecting</strong></div>
-  <div class="bar-end"><a class="tab" id="details" target="_blank" rel="noopener" title="Open the monitoring in a new tab" hidden>details</a><button class="tool" id="full" type="button" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <div class="bar-end"><a class="tab" id="details" target="_blank" rel="noopener" aria-label="details" title="Open the monitoring in a new tab" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 17 7M9 7h8v8"/></svg><span>details</span></a><button class="tool" id="full" type="button" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 <div class="palette">
         <button class="palette-toggle" type="button" aria-expanded="false" aria-controls="palette-panel" aria-label="Colour palette"><span class="swatches" aria-hidden="true"><i></i><i></i><i></i></span><span class="palette-name">noctalia</span></button>
         <div class="palette-panel" id="palette-panel" hidden>
@@ -51,13 +51,13 @@
       <div class="insets" style="margin-top:14px"><div class="inset">requests<b id="total"></b></div><div class="inset">sent<b id="sent"></b></div><div class="inset">visitors<b id="uniq"></b></div></div>
     </section>
     <section class="block grow">
-      <div class="head"><div class="title"><h2>Services</h2><span class="help" data-only="internet"><button type="button" aria-label="What the dots mean">?</button><span class="help-text"><span class="legend"><span><span class="dot"></span>works</span><span><span class="dot is-bad"></span>down</span><span><span class="dot is-none"></span>not checked</span></span></span></span></div><small>last 24 hours</small></div>
+      <div class="head"><div class="titled"><h2>Services</h2><span class="help" data-only="internet"><button type="button" aria-label="What the dots mean" aria-describedby="help-services">?</button><span class="help-text" id="help-services"><span><span class="key" style="--c:var(--green)">works</span><span class="key" style="--c:var(--red)">down</span><span class="key is-ring" style="--c:var(--overlay1)">not checked</span></span></span></span></div><small>last 24 hours</small></div>
       <div class="clip"><table><thead><tr><th>service</th><th></th><th>requests</th><th><span class="long">usual </span>time</th></tr></thead><tbody id="services"></tbody></table></div>
     </section>
   </div>
   <div class="col">
     <section class="block map grow"><canvas id="map" role="img" aria-label="Lines from everyone who sends requests to the services"></canvas>
-      <div class="map-head"><div class="title"><h2>Traffic</h2><span class="help"><button type="button" aria-label="What the balls mean">?</button><span class="help-text"><span class="legend"><span><i class="ring" style="--c:var(--secondary)"></i>request</span><span><i style="--c:var(--green)"></i>answer, larger is more data</span><span><i style="--c:var(--peach)"></i>refused</span><span class="credit" data-only="internet"><a href="https://db-ip.com">IP Geolocation by DB-IP</a></span></span></span></span></div>
+      <div class="map-head"><div class="titled"><h2>Traffic</h2><span class="help"><button type="button" aria-label="What the balls mean" aria-describedby="help-traffic">?</button><span class="help-text" id="help-traffic"><span><span class="key is-ring" style="--c:var(--secondary)">request</span><span class="key" style="--c:var(--green)">answer, larger is more data</span><span class="key" style="--c:var(--peach)">refused</span><span data-only="internet"><a href="https://db-ip.com">IP Geolocation by DB-IP</a></span></span></span></span></div>
       <div class="choice" role="radiogroup" aria-label="Map" data-only="internet"><label><input type="radio" name="zoom" value="world" checked><span>world</span></label><label><input type="radio" name="zoom" value="europe"><span>europe</span></label></div></div>
       <div class="map-foot" data-only="internet"><div class="lands" id="lands"></div></div>
     </section>

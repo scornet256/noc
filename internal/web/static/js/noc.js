@@ -35,7 +35,7 @@ function tiles() {
   for (const k of ["tooFast", "noAccess", "notFound"]) $("#" + k).textContent = fmt(s[k]);
   const most = Math.max(1, ...s.hours);
   $("#bars").innerHTML = s.hours.map((n, i) => `<i style="height:${n / most * 100}%" data-tip="${time(s.first + i * 3600).slice(0, 5)} · ${fmt(n)} requests${i === s.hours.length - 1 ? " so far" : ""}"></i>`).join("");
-  $("#services").innerHTML = s.services.map((r) => `<tr><td><span class="name">${view === "lan" ? "" : `<span class="dot ${state(r.up)[0]}" data-tip="${state(r.up)[1]}"></span>`}${esc(r.name)}</span></td><td style="width:32%">${spark(r.hours.slice(0, -1))}</td><td class="num">${fmt(r.n)}</td><td class="num">${took(r.ms || 0)}</td></tr>`).join("") || none(4, "Services show up here with their first request.");
+  $("#services").innerHTML = s.services.map((r) => `<tr><td><span class="name">${view === "lan" ? "" : `<span class="dot ${state(r.up)[0]}" data-tip="${state(r.up)[1]}"></span>`}${esc(r.name)}${view === "lan" ? "" : r.up === false ? ' <span class="ref ref-down">down</span>' : `<span class="sr">${state(r.up)[1]}</span>`}</span></td><td style="width:32%">${spark(r.hours.slice(0, -1))}</td><td class="num">${fmt(r.n)}</td><td class="num">${took(r.ms || 0)}</td></tr>`).join("") || none(4, "Services show up here with their first request.");
   $("#lands").innerHTML = s.countries.map((r) => `<div>${flag(r.cc)} ${esc(land(r.cc))}<b>${fmt(r.n)}</b>${meter(r.n / s.countries[0].n)}</div>`).join("") || "Countries show up here when the server has a file with places.";
   $("#who").innerHTML = s.clients.map((r) => `<tr><td>${visitor(r.name, r.cc)}${r.by ? `<small class="under">${esc(r.by)}</small>` : ""}</td><td class="by">${r.by ? `<small>${esc(r.by)}</small>` : ""}${meter(r.n / s.clients[0].n)}</td><td class="num">${fmt(r.n)}</td><td class="num">${size(r.bytes)}</td></tr>`).join("") || none(4, "Visitors show up here with their first request.");
   fit();
@@ -62,7 +62,7 @@ function take(h) {
 }
 function status(m) {
   const down = (news.internet?.services || []).filter((s) => s.up === false).map((s) => s.name), checked = (news.internet?.services || []).some((s) => s.up);
-  const [c, t] = m.behind ? ["is-wait", "Loki does not answer, trying again"] : down.length ? ["is-bad", `${down.join(", ")} ${down.length > 1 ? "are" : "is"} down`] : m.filling ? ["is-wait", "reading the last 24 hours"] : ["", checked ? "every checked service works" : "live"];
+  const [c, t] = m.behind ? ["is-wait", "the logs do not answer, trying again"] : down.length ? ["is-bad", `${down.join(", ")} ${down.length > 1 ? "are" : "is"} down`] : m.filling ? ["is-wait", "reading the last 24 hours"] : ["", checked ? "every checked service works" : "live"];
   $("#state-dot").className = "dot " + c; $("#state").textContent = t;
 }
 function choose(v, z) {
