@@ -131,6 +131,12 @@ td:first-child { padding: 0; }
 .no-lan [data-only="lan"], .is-lan [data-only="internet"] { display: none !important; }
 .empty { color: var(--subtext0); }
 .p { min-width: 0; }
-.titlebar .ref { align-self: center; margin-left: 8px; }
+/* the tag of the design guide; below 760 px its text hangs below the first row of the bar */
+.demo-tag { align-self: center; margin-left: 8px; }
+.demo-tag[hidden] { display: none; }
+.demo-tag button { width: auto; height: auto; padding: 4px 8px; font: 12px/1 var(--sans); color: var(--ref); background: color-mix(in srgb, var(--ref) 14%, transparent); border-radius: 4px; }
+.demo-tag button:focus-visible { border-radius: 4px; }
+.demo-tag:is(:hover, :focus-within) button { color: var(--ref); background: color-mix(in srgb, var(--ref) 26%, transparent); }
+@media (max-width: 760px) { .demo-tag { position: static; margin-left: 4px; } .demo-tag .help-text { top: 26px; left: 6px; padding-top: 28px; } }
 .by { width: 22%; max-width: 0; line-height: 1.2; }
 .by small { display: block; margin-bottom: 3px; font-size: 13px; color: var(--subtext0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
