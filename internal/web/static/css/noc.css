@@ -16,7 +16,8 @@
 .wall:has(.block:hover) .block:focus-within:not(:hover) { border-color: var(--surface0); }
 .wall { flex: 1; min-height: 0; display: grid; gap: var(--gap); grid-template-columns: minmax(340px, 21fr) minmax(0, 56fr) minmax(340px, 23fr); }
 .col { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; min-height: 0; }
-.wall .block { display: flex; flex-direction: column; padding: 16px 20px 18px; overflow: hidden; }
+/* relative, so that a tile also cuts off the text for screen readers in the rows that do not fit */
+.wall .block { position: relative; display: flex; flex-direction: column; padding: 16px 20px 18px; overflow: hidden; }
 .grow { flex: 1 1 0; min-height: 0; }
 .head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 10px; }
 h2 { margin: 0; font-size: 17px; line-height: 1.35; white-space: nowrap; }
