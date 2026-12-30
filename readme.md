@@ -65,7 +65,6 @@ others; those are for services that refuse everyone from outside.
 
 - Traefik has to log in its common format, with syslog or Alloy setting the labels `app` and `instance`.
 - Queries in a path are never shown, and of a path that worked only the start.
-- The look comes from [simon/design](https://git.simoncor.net/simon/design), the borders from Natural Earth.
 
 ## Test
 
@@ -73,3 +72,27 @@ others; those are for services that refuse everyone from outside.
 go test ./...
 node --test internal/web/testjs/*.test.js
 ```
+
+## Thanks
+
+This wallboard stands on the work of others:
+
+- [simon/design](https://git.simoncor.net/simon/design): the look, with `style.css`, `palettes.css` and `palette.js`
+  copied from it (MIT)
+- [Natural Earth](https://www.naturalearthdata.com): the borders of countries on the map (public domain)
+- [DB-IP](https://db-ip.com): where addresses are and who they belong to (CC BY 4.0); not in this repository
+- [maxminddb-golang](https://github.com/oschwald/maxminddb-golang): reads those databases (ISC)
+- [Maven Pro](https://fonts.google.com/specimen/Maven+Pro) and
+  [JetBrains Mono](https://www.jetbrains.com/lp/mono/): the letters (OFL, in
+  [`OFL.txt`](internal/web/static/fonts/OFL.txt))
+- [Catppuccin](https://catppuccin.com), [Gruvbox](https://github.com/morhetz/gruvbox),
+  [Nord](https://www.nordtheme.com), [Rosé Pine](https://rosepinetheme.com),
+  [Tokyo Night](https://github.com/folke/tokyonight.nvim) and
+  [Noctalia](https://github.com/noctalia-dev/noctalia-shell): the colours of the palettes
+
+## Licence
+
+Copyright © 2026 Simon Cornet, under the [MIT licence](LICENSE): use it, change it and share it, also in something you
+sell, as long as the notice in that file stays with it. It comes without support or warranty.
+
+The licence is for the code. The letters and the databases have the licences of their own makers.
