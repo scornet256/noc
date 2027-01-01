@@ -43,7 +43,7 @@ At most 100 pages can be open, and 10 for one address. Behind a proxy that is th
 | `NOC_APP`      | `traefik-access`        | The `app` label of the access logs                                        |
 | `NOC_EDGE`     | `vps`                   | The `instance` label, up to the first dot, of the machine on the internet |
 | `NOC_HUB`      | `52.4,4.9`              | Where that machine is on the map                                          |
-| `NOC_HUB_NAME` | `vps in Amsterdam`      | What the map calls it                                                     |
+| `NOC_HUB_NAME` | `vps in Holland`        | What the map calls it                                                     |
 | `NOC_ROUTER`   |                         | Address that hides everyone outside the server network                    |
 | `NOC_OUTSIDE`  | `trusted`               | What to call those, when they did not come through the edge               |
 | `NOC_IGNORE`   |                         | Addresses or networks of monitoring, with commas                          |

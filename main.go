@@ -113,7 +113,7 @@ func serve(ctx context.Context, demo bool) error {
 	if err != nil {
 		return err
 	}
-	handler, err := web.New(l, web.Page{Name: env("NOC_NAME", "noc"), Hub: env("NOC_HUB_NAME", "vps in Amsterdam"),
+	handler, err := web.New(l, web.Page{Name: env("NOC_NAME", "noc"), Hub: env("NOC_HUB_NAME", "vps in Holland"),
 		Lat: lat, Lon: lon, Demo: demo, Version: version})
 	if err != nil {
 		return err
